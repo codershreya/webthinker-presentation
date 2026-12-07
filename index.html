@@ -2044,7 +2044,7 @@ const NOTES = [
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); dx < 0 ? next() : prev(); }
   });
   const btn = (id, fn) => { const b = $(id); b.addEventListener('mousedown', (e) => e.preventDefault()); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); b.blur(); }); };
-  btn('btnPrev', prev); btn('btnNext', next); btn('btnNotes', toggleNotes); btn('btnPresenter', openPresenter); btn('btnFS', toggleFS); btn('btnHelp', () => toggleHelp());
+  btn('btnPrev', prev); btn('btnNext', next); btn('btnFS', toggleFS); btn('btnHelp', () => toggleHelp());
   $('help').addEventListener('click', () => toggleHelp(false));
 
   // auto-hide controls while presenting
