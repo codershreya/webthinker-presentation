@@ -121,6 +121,19 @@ svg [data-step].on{transform:none}
 .pin{position:absolute;left:120px;bottom:32px;font:500 14px/1 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--teal);opacity:.9}
 .pin b{color:var(--ink-2);font-weight:500;margin-right:14px}
 .brand{position:absolute;right:120px;bottom:32px;font:500 14px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.t1-qr{position:absolute;left:1150px;top:170px;width:650px;height:730px;padding:34px 40px 0;border-radius:26px}
+.t1-qr .lbl{display:flex;align-items:center;gap:14px;color:var(--cyan);letter-spacing:.2em}
+.t1-qr .lbl::before{content:'';width:28px;height:1px;background:currentColor}
+.t1-qr .plate{position:relative;margin:26px auto 0;width:520px;height:520px;border-radius:20px;background:var(--ink);box-shadow:0 0 0 1px rgba(98,210,255,.5),0 30px 80px -30px rgba(98,210,255,.6)}
+.t1-qr .plate svg{display:block;width:520px;height:520px;max-width:none;max-height:none}
+.t1-qr .plate i{position:absolute;width:34px;height:34px;border:3px solid var(--cyan);pointer-events:none}
+.t1-qr .plate i:nth-of-type(1){left:-14px;top:-14px;border-right:0;border-bottom:0;border-top-left-radius:12px}
+.t1-qr .plate i:nth-of-type(2){right:-14px;top:-14px;border-left:0;border-bottom:0;border-top-right-radius:12px}
+.t1-qr .plate i:nth-of-type(3){left:-14px;bottom:-14px;border-right:0;border-top:0;border-bottom-left-radius:12px}
+.t1-qr .plate i:nth-of-type(4){right:-14px;bottom:-14px;border-left:0;border-top:0;border-bottom-right-radius:12px}
+.t1-qr .qr-cap{margin-top:34px;text-align:center;font:italic 500 40px/1.1 var(--f-serif);color:var(--ink)}
+.t1-qr .qr-cap em{font-style:italic;color:var(--amber)}
+.t1-qr .qr-url{margin-top:14px;text-align:center;font:400 16px/1.4 var(--f-mono);letter-spacing:.04em;color:var(--ink-3)}
 .lbl{font:500 13px/1.2 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
 .nm{font:italic 500 36px/1.08 var(--f-serif);color:var(--ink);margin-top:8px}
 .desc{font:400 21px/1.42 var(--f-sans);color:var(--ink-2);margin-top:10px}
@@ -600,6 +613,14 @@ body.notes-open #notesPanel{transform:none}
     <div class="t1-authors">Xiaoxi Li, Jiajie Jin, Guanting Dong, Hongjin Qian, Yongkang Wu, Ji-Rong Wen, Yutao Zhu, Zhicheng Dou</div>
     <div class="t1-aff">Renmin University of China · BAAI · Huawei Poisson Lab</div>
     <div class="t1-badges"><span class="badge">NeurIPS 2025</span><span class="badge ghost">arXiv 2504.21776</span></div>
+  </div>
+  <div class="t1-qr panel cyan" data-out="3">
+    <div class="lbl">Scan · follow along</div>
+    <div class="plate"><i></i><i></i><i></i><i></i>
+      <svg viewBox="-4 -4 41 41" shape-rendering="crispEdges" role="img" aria-label="QR code linking to the live presentation"><path fill="#0A1022" d="M0 0h7v1h-7zM8 0h2v1h-2zM11 0h5v1h-5zM17 0h2v1h-2zM22 0h2v1h-2zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h5v1h-5zM16 1h2v1h-2zM19 1h1v1h-1zM21 1h1v1h-1zM24 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h1v1h-1zM14 2h1v1h-1zM17 2h1v1h-1zM19 2h3v1h-3zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM11 3h2v1h-2zM16 3h1v1h-1zM23 3h2v1h-2zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h2v1h-2zM16 4h3v1h-3zM23 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h3v1h-3zM12 5h1v1h-1zM15 5h1v1h-1zM18 5h2v1h-2zM21 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM8 7h1v1h-1zM10 7h3v1h-3zM14 7h1v1h-1zM17 7h5v1h-5zM23 7h2v1h-2zM0 8h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM11 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM20 8h3v1h-3zM25 8h5v1h-5zM32 8h1v1h-1zM0 9h6v1h-6zM7 9h3v1h-3zM11 9h2v1h-2zM15 9h3v1h-3zM23 9h1v1h-1zM25 9h1v1h-1zM29 9h2v1h-2zM0 10h1v1h-1zM2 10h2v1h-2zM6 10h1v1h-1zM8 10h1v1h-1zM11 10h5v1h-5zM18 10h1v1h-1zM21 10h1v1h-1zM23 10h3v1h-3zM29 10h1v1h-1zM31 10h1v1h-1zM1 11h2v1h-2zM10 11h2v1h-2zM13 11h1v1h-1zM15 11h7v1h-7zM23 11h3v1h-3zM32 11h1v1h-1zM0 12h7v1h-7zM8 12h4v1h-4zM13 12h1v1h-1zM15 12h1v1h-1zM17 12h2v1h-2zM20 12h3v1h-3zM24 12h1v1h-1zM26 12h1v1h-1zM28 12h2v1h-2zM31 12h2v1h-2zM0 13h2v1h-2zM4 13h2v1h-2zM7 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM18 13h1v1h-1zM21 13h1v1h-1zM23 13h1v1h-1zM27 13h1v1h-1zM29 13h2v1h-2zM1 14h3v1h-3zM5 14h3v1h-3zM10 14h2v1h-2zM13 14h6v1h-6zM20 14h4v1h-4zM25 14h2v1h-2zM29 14h1v1h-1zM31 14h1v1h-1zM0 15h1v1h-1zM2 15h3v1h-3zM7 15h1v1h-1zM10 15h1v1h-1zM12 15h1v1h-1zM15 15h3v1h-3zM21 15h2v1h-2zM25 15h3v1h-3zM0 16h1v1h-1zM2 16h1v1h-1zM6 16h3v1h-3zM12 16h1v1h-1zM17 16h1v1h-1zM20 16h3v1h-3zM24 16h1v1h-1zM26 16h1v1h-1zM28 16h1v1h-1zM31 16h1v1h-1zM0 17h2v1h-2zM3 17h2v1h-2zM7 17h1v1h-1zM13 17h4v1h-4zM18 17h1v1h-1zM20 17h4v1h-4zM25 17h1v1h-1zM29 17h3v1h-3zM5 18h2v1h-2zM8 18h4v1h-4zM14 18h3v1h-3zM20 18h1v1h-1zM23 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM31 18h1v1h-1zM0 19h2v1h-2zM3 19h2v1h-2zM8 19h1v1h-1zM17 19h2v1h-2zM21 19h4v1h-4zM26 19h2v1h-2zM31 19h1v1h-1zM1 20h2v1h-2zM6 20h1v1h-1zM9 20h4v1h-4zM15 20h1v1h-1zM17 20h6v1h-6zM25 20h2v1h-2zM28 20h2v1h-2zM32 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM4 21h1v1h-1zM7 21h1v1h-1zM11 21h2v1h-2zM14 21h1v1h-1zM17 21h1v1h-1zM22 21h2v1h-2zM25 21h1v1h-1zM27 21h1v1h-1zM31 21h1v1h-1zM2 22h1v1h-1zM4 22h4v1h-4zM9 22h2v1h-2zM15 22h3v1h-3zM22 22h2v1h-2zM27 22h1v1h-1zM29 22h1v1h-1zM31 22h1v1h-1zM4 23h2v1h-2zM9 23h2v1h-2zM12 23h6v1h-6zM20 23h4v1h-4zM25 23h2v1h-2zM32 23h1v1h-1zM0 24h2v1h-2zM3 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM13 24h1v1h-1zM17 24h1v1h-1zM19 24h4v1h-4zM24 24h5v1h-5zM31 24h1v1h-1zM8 25h1v1h-1zM11 25h2v1h-2zM14 25h2v1h-2zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h2v1h-2zM0 26h7v1h-7zM8 26h3v1h-3zM12 26h1v1h-1zM15 26h3v1h-3zM20 26h2v1h-2zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h2v1h-2zM31 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM14 27h1v1h-1zM16 27h3v1h-3zM21 27h2v1h-2zM24 27h1v1h-1zM28 27h1v1h-1zM31 27h2v1h-2zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM8 28h2v1h-2zM16 28h3v1h-3zM21 28h2v1h-2zM24 28h6v1h-6zM32 28h1v1h-1zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM10 29h2v1h-2zM14 29h2v1h-2zM18 29h1v1h-1zM23 29h1v1h-1zM26 29h3v1h-3zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM10 30h9v1h-9zM20 30h2v1h-2zM24 30h1v1h-1zM26 30h3v1h-3zM0 31h1v1h-1zM6 31h1v1h-1zM9 31h2v1h-2zM12 31h3v1h-3zM17 31h2v1h-2zM21 31h1v1h-1zM24 31h3v1h-3zM0 32h7v1h-7zM8 32h1v1h-1zM11 32h5v1h-5zM17 32h1v1h-1zM19 32h1v1h-1zM21 32h4v1h-4zM26 32h1v1h-1zM32 32h1v1h-1z"/></svg>
+    </div>
+    <div class="qr-cap">Open the deck <em>on your phone</em></div>
+    <div class="qr-url">codershreya.github.io/webthinker-presentation</div>
   </div>
 </section>
 
