@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebThinker — Empowering Large Reasoning Models with Deep Research Capability</title>
+<!-- Fonts: Cormorant Garamond (italic display), DM Sans (body), IBM Plex Mono (labels).
+     Offline fallback: Georgia / Segoe UI / Consolas. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ===========================================================
+   THEME — "Vellum Night": a scholarly dark field (inspired by the
+   frontend-slides Vellum template) extended with a semantic
+   accent system used consistently in every diagram:
+     cyan   = reasoning / main LRM
+     teal   = web / Deep Web Explorer
+     amber  = report writing / assistant LLM
+     violet = learning / RL
+     rose   = problems / gaps
+   =========================================================== */
+:root{
+  --bg:#0A1022; --bg-2:#0E1630;
+  --panel:rgba(19,29,62,.82); --panel-2:rgba(24,36,76,.9);
+  --ink:#F4EFE4; --ink-2:rgba(244,239,228,.70); --ink-3:rgba(244,239,228,.44); --ink-4:rgba(244,239,228,.16);
+  --line:rgba(244,239,228,.15); --grid:rgba(244,239,228,.028);
+  --cyan:#62D2FF; --teal:#45C9B0; --amber:#F2C46D; --violet:#AC9EFF; --rose:#FF7D8E;
+  --f-serif:'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --f-sans:'DM Sans', 'Segoe UI', Helvetica, Arial, sans-serif;
+  --f-mono:'IBM Plex Mono', Consolas, 'Courier New', monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --dur:.8s;
+  --stage-bg:#04070E; --slide-bg:var(--bg);
+  --notes-w:min(520px,38vw);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* ===========================================================
+   FIXED 16:9 STAGE — full contents of frontend-slides viewport-base.css
+   =========================================================== */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--slide-bg,#fff)}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;visibility:hidden;opacity:0;pointer-events:none;background:var(--slide-bg,#fff)}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+.deck-controls{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1000}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible;background:#fff}
+  .deck-viewport{position:static;overflow:visible;background:#fff}
+  .deck-stage{position:static;width:auto;height:auto;transform:none!important;background:none}
+  .slide{position:relative;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;width:1920px;height:1080px;break-after:page;page-break-after:always}
+  .slide:last-child{break-after:auto;page-break-after:auto}
+  .deck-controls{display:none!important}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important}
+}
+
+/* ===========================================================
+   SLIDE SURFACE — atmospheric glow + fine grid
+   =========================================================== */
+body{font-family:var(--f-sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+.slide{
+  background:
+    radial-gradient(1100px 700px at 88% 6%, rgba(98,210,255,.075), transparent 62%),
+    radial-gradient(900px 640px at 4% 100%, rgba(172,158,255,.06), transparent 62%),
+    linear-gradient(180deg, #0B1226 0%, #090E1E 100%);
+  transition:opacity .55s ease, visibility 0s linear .55s;
+}
+.slide.active{transition:opacity .55s ease, visibility 0s}
+.slide::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 25%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 45%,#000 25%,transparent 78%)}
+
+/* ===========================================================
+   REVEAL SYSTEM (styling only — the controller in <script> decides state)
+   [data-step="n"]  -> gets .on when the slide's reveal state >= n
+   [data-out="n"]   -> gets .out when the reveal state >= n
+   .slide.rN        -> present when reveal state >= N (for highlight changes)
+   data-fx          -> entrance flavour: up (default) | fade | left | right | scale | blur
+   --d              -> optional delay inside one reveal state
+   =========================================================== */
+[data-step]{opacity:0;transform:translateY(22px);
+  transition:opacity var(--dur) var(--ease) var(--d,0s), transform var(--dur) var(--ease) var(--d,0s), filter var(--dur) var(--ease) var(--d,0s)}
+[data-step].on{opacity:1;transform:none}
+[data-fx="fade"]{transform:none}
+[data-fx="left"]{transform:translateX(-40px)}
+[data-fx="right"]{transform:translateX(40px)}
+[data-fx="scale"]{transform:scale(.92)}
+[data-fx="blur"]{transform:none;filter:blur(14px)}
+[data-fx="blur"].on{filter:none}
+svg [data-step]{transform:none;transform-box:fill-box;transform-origin:center}
+svg [data-step][data-fx="scale"]{transform:scale(.8)}
+svg [data-step].on{transform:none}
+[data-out]{transition:opacity .6s var(--ease)}
+[data-out].out{opacity:0!important;pointer-events:none}
+/* line drawing: JS sets --len to each path's real length */
+.draw{stroke-dasharray:var(--len,2000);stroke-dashoffset:var(--len,2000);
+  transition:stroke-dashoffset 1.1s var(--ease) var(--d,0s), opacity .3s ease var(--d,0s)}
+.draw[data-step]{opacity:0}
+.draw.on,.on .draw{stroke-dashoffset:0;opacity:1}
+/* arrowheads generated by JS appear after their line finishes drawing */
+.head{opacity:0;transition:opacity .25s ease 0s}
+.head.static,.head.on,.on .head{opacity:1}
+.head.on,.on .head{transition-delay:calc(var(--d,0s) + .7s)}
+.head[data-step]{transform:none}
+/* no transitions while a slide is restored to a remembered state */
+.slide.instant,.slide.instant *{transition:none!important}
+
+/* ===========================================================
+   TYPOGRAPHY + SHARED CHROME
+   =========================================================== */
+.kicker{position:absolute;left:120px;top:66px;display:flex;align-items:center;gap:16px;font:500 16px/1 var(--f-mono);letter-spacing:.22em;text-transform:uppercase;color:var(--teal)}
+.kicker::before{content:'';width:28px;height:1px;background:currentColor}
+.title{position:absolute;left:118px;top:100px;font:italic 400 78px/1.05 var(--f-serif);letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+.title em,.qbig em,.quote em{font-style:normal;color:var(--amber)}
+.subtitle{position:absolute;left:122px;top:196px;font:400 25px/1.4 var(--f-sans);color:var(--ink-2);white-space:nowrap}
+.pin{position:absolute;left:120px;bottom:32px;font:500 14px/1 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--teal);opacity:.9}
+.pin b{color:var(--ink-2);font-weight:500;margin-right:14px}
+.brand{position:absolute;right:120px;bottom:32px;font:500 14px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.lbl{font:500 13px/1.2 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.nm{font:italic 500 36px/1.08 var(--f-serif);color:var(--ink);margin-top:8px}
+.desc{font:400 21px/1.42 var(--f-sans);color:var(--ink-2);margin-top:10px}
+.mono{font-family:var(--f-mono)}
+.muted{color:var(--ink-3)}
+.c-cyan{color:var(--cyan)!important}.c-teal{color:var(--teal)!important}.c-amber{color:var(--amber)!important}.c-violet{color:var(--violet)!important}.c-rose{color:var(--rose)!important}
+
+/* panels / nodes */
+.node,.panel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 22px;color:var(--ink);font:400 21px/1.38 var(--f-sans)}
+.panel{border-radius:22px;padding:30px 34px}
+.node.cyan,.panel.cyan{border-color:rgba(98,210,255,.5);box-shadow:0 18px 60px -26px rgba(98,210,255,.55)}
+.node.teal,.panel.teal{border-color:rgba(69,201,176,.5);box-shadow:0 18px 60px -26px rgba(69,201,176,.55)}
+.node.amber,.panel.amber{border-color:rgba(242,196,109,.5);box-shadow:0 18px 60px -26px rgba(242,196,109,.5)}
+.node.violet,.panel.violet{border-color:rgba(172,158,255,.5);box-shadow:0 18px 60px -26px rgba(172,158,255,.5)}
+.node.rose,.panel.rose{border-color:rgba(255,125,142,.55);box-shadow:0 18px 60px -26px rgba(255,125,142,.5)}
+.node.cyan .lbl,.panel.cyan .lbl{color:var(--cyan)}
+.node.teal .lbl,.panel.teal .lbl{color:var(--teal)}
+.node.amber .lbl,.panel.amber .lbl{color:var(--amber)}
+.node.violet .lbl,.panel.violet .lbl{color:var(--violet)}
+.node.rose .lbl,.panel.rose .lbl{color:var(--rose)}
+.pill{position:absolute;height:60px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font:500 20px/1 var(--f-sans);color:var(--ink);white-space:nowrap}
+.pill.sm{height:44px;font-size:17px}
+.pill.cyan{border-color:rgba(98,210,255,.6);color:var(--cyan)}
+.pill.teal{border-color:rgba(69,201,176,.6);color:var(--teal)}
+.pill.amber{border-color:rgba(242,196,109,.6);color:var(--amber)}
+.pill.rose{border-color:rgba(255,125,142,.6);color:var(--rose)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);font:500 15px/1 var(--f-mono);color:var(--ink-2);letter-spacing:.04em;white-space:nowrap}
+.chip.cyan{border-color:rgba(98,210,255,.55);color:var(--cyan)}
+.chip.teal{border-color:rgba(69,201,176,.55);color:var(--teal)}
+.chip.amber{border-color:rgba(242,196,109,.55);color:var(--amber)}
+.chip.violet{border-color:rgba(172,158,255,.55);color:var(--violet)}
+.chip.rose{border-color:rgba(255,125,142,.55);color:var(--rose)}
+.ic{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.fill{fill:currentColor;stroke:none}
+.abs{position:absolute}
+
+/* SVG wiring layer */
+.wires{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;max-height:none;pointer-events:none;overflow:visible}
+.w{fill:none;stroke:rgba(244,239,228,.38);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.w.cyan{stroke:var(--cyan)}.w.teal{stroke:var(--teal)}.w.amber{stroke:var(--amber)}.w.violet{stroke:var(--violet)}.w.rose{stroke:var(--rose)}
+.w.thin{stroke-width:1.4}.w.faint{stroke:rgba(244,239,228,.14)}
+.w.dash{stroke-dasharray:7 9}
+.w.flow{stroke-dasharray:3 13;stroke-width:3;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+.head{fill:rgba(244,239,228,.55)}
+.head.cyan{fill:var(--cyan)}.head.teal{fill:var(--teal)}.head.amber{fill:var(--amber)}.head.violet{fill:var(--violet)}.head.rose{fill:var(--rose)}
+.wl{font:500 15px var(--f-mono);fill:var(--ink-3);letter-spacing:.06em}
+.wl.cyan{fill:var(--cyan)}.wl.teal{fill:var(--teal)}.wl.amber{fill:var(--amber)}.wl.violet{fill:var(--violet)}.wl.rose{fill:var(--rose)}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.math{font:italic 400 1em/1 var(--f-serif)}
+.math sub{font-size:.6em;font-style:italic}
+
+/* ===========================================================
+   PER-SLIDE LAYOUT (authored at 1920×1080)
+   =========================================================== */
+/* --- 01 title --- */
+.s01 .kick1{top:292px}
+.t1-title{position:absolute;left:108px;top:318px;font:italic 400 214px/.92 var(--f-serif);letter-spacing:-.025em;
+  background:linear-gradient(100deg,#F4EFE4 35%,#9FDFFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:20px}
+.t1-sub{position:absolute;left:120px;top:548px;width:960px;font:400 50px/1.15 var(--f-serif);color:var(--ink)}
+.t1-meta{position:absolute;left:120px;top:712px;width:940px}
+.t1-authors{font:400 22px/1.55 var(--f-sans);color:var(--ink-2)}
+.t1-aff{font:400 16px/1.5 var(--f-mono);color:var(--ink-3);margin-top:10px;letter-spacing:.05em}
+.t1-badges{display:flex;gap:14px;margin-top:26px}
+.badge{display:inline-flex;align-items:center;padding:9px 18px;border:1px solid var(--amber);color:var(--amber);border-radius:999px;font:500 15px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase}
+.badge.ghost{border-color:var(--line);color:var(--ink-2)}
+.ring{fill:none;stroke:rgba(244,239,228,.09);stroke-width:1.2;stroke-dasharray:3 7}
+.core-glow{animation:pulse 4.5s ease-in-out infinite}
+.docn rect{fill:#121C3B;stroke:rgba(69,201,176,.75);stroke-width:1.6}
+.docn path{stroke:rgba(244,239,228,.4);stroke-width:1.5;fill:none}
+.docn text{font:500 14px var(--f-mono);fill:var(--ink-3);letter-spacing:.08em;text-anchor:middle}
+
+/* --- 02 central question --- */
+.qbig{position:absolute;left:160px;top:150px;width:1600px;text-align:center;font:italic 400 70px/1.14 var(--f-serif);color:var(--ink)}
+.s02 .panel{top:460px;width:600px;height:430px}
+.s02-gap{position:absolute;left:760px;top:560px;width:400px;text-align:center}
+.gap-lbl{font:italic 500 40px/1 var(--f-serif);color:var(--rose);margin-top:6px}
+.gap-sub{font:400 19px/1.4 var(--f-sans);color:var(--ink-3);margin-top:8px}
+
+/* --- 03 limitation --- */
+.s03 .panel{left:1180px;width:620px}
+.s03 .panel .nm{font-size:40px}
+
+/* --- 04 approaches --- */
+.lane-lbl{position:absolute;left:110px;width:300px}
+.lane-lbl .nm{font-size:34px;margin-top:4px}
+.lane-lbl .lbl{display:block}
+.verdict{position:absolute;font:500 15px/1.45 var(--f-mono);color:var(--ink-3);letter-spacing:.05em}
+.prob{position:absolute;top:600px;height:84px;display:flex;align-items:center;gap:14px;padding:0 24px;border-radius:16px;border:1px solid rgba(255,125,142,.5);background:rgba(255,125,142,.07);font:400 20px/1.3 var(--f-sans);color:var(--ink)}
+.prob b{color:var(--rose);font-weight:500}
+.band{position:absolute;left:615px;top:726px;width:975px;height:150px;border-radius:26px;border:1px solid rgba(98,210,255,.35);background:linear-gradient(90deg,rgba(98,210,255,.08),rgba(69,201,176,.05))}
+.band .lbl{position:absolute;left:24px;top:14px;color:var(--cyan)}
+
+/* --- 05 key idea --- */
+.s05 .blk{position:absolute;top:400px;height:290px;width:330px;padding:28px 28px}
+.s05 .blk .nm{font-size:40px}
+.s05 .op{position:absolute;top:510px;width:60px;text-align:center;font:300 64px/1 var(--f-sans);color:var(--ink-3)}
+.s05 .result{left:1340px;width:450px;background:linear-gradient(160deg,rgba(98,210,255,.16),rgba(242,196,109,.08));border-color:rgba(98,210,255,.6)}
+.s05 .result .big{font:italic 500 76px/1 var(--f-serif);color:var(--ink);margin-top:18px}
+.roadmap{position:absolute;left:120px;top:770px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.rm{border-top:2px solid var(--line);padding-top:18px}
+.rm .n{font:500 15px/1 var(--f-mono);letter-spacing:.16em}
+.rm .t{font:italic 500 32px/1.1 var(--f-serif);margin-top:10px}
+.rm .d{font:400 19px/1.4 var(--f-sans);color:var(--ink-2);margin-top:6px}
+
+/* --- 06 modes --- */
+.tok circle{stroke-width:1.8}
+.tok text{font:500 19px var(--f-mono);text-anchor:middle;dominant-baseline:central}
+.tok.r circle{fill:#0E1733;stroke:rgba(244,239,228,.5)} .tok.r text{fill:var(--ink-2)}
+.tok.s circle{fill:rgba(69,201,176,.18);stroke:var(--teal)} .tok.s text{fill:var(--teal)}
+.tok.i circle{fill:#0E1733;stroke:rgba(69,201,176,.55);stroke-dasharray:3 4} .tok.i text{fill:var(--teal)}
+.tok.wr circle{fill:rgba(242,196,109,.16);stroke:var(--amber)} .tok.wr text{fill:var(--amber)}
+.tok.a circle{fill:rgba(98,210,255,.2);stroke:var(--cyan)} .tok.a text{fill:var(--cyan)}
+.s06 .mode-h{position:absolute;left:790px}
+.s06 .mode-h .nm{font-size:42px;margin:0}
+.s06 .mode-h .desc{margin-top:6px;font-size:22px}
+.s06.r4 .tok.s circle{fill:rgba(69,201,176,.45);filter:drop-shadow(0 0 10px rgba(69,201,176,.9))}
+.legend6{position:absolute;left:790px;top:920px;font:500 15px/1 var(--f-mono);color:var(--ink-3);letter-spacing:.06em;display:flex;gap:26px}
+.legend6 b{font-weight:500}
+
+/* --- 07 deep web explorer --- */
+.res-card{position:absolute;left:520px;top:360px;width:360px;height:400px;padding:20px 22px}
+.res-row{height:52px;margin-top:12px;border-radius:10px;padding:8px 12px;background:rgba(244,239,228,.035)}
+.res-row i{display:block;height:9px;border-radius:5px;background:rgba(69,201,176,.55);width:70%}
+.res-row u{display:block;height:7px;border-radius:4px;background:rgba(244,239,228,.16);width:92%;margin-top:9px;text-decoration:none}
+.res-row.hit{outline:1px solid rgba(69,201,176,.0);transition:outline-color .5s, background .5s}
+.s07.r2 .res-row.hit{outline-color:rgba(69,201,176,.8);background:rgba(69,201,176,.1)}
+.page{position:absolute;padding:22px 24px}
+.page .ln{height:8px;border-radius:4px;background:rgba(244,239,228,.15);margin-top:14px}
+.page .ln.s{width:62%}.page .ln.m{width:84%}
+.link7{position:relative;margin-top:16px;padding:10px 12px;border-radius:10px;font:500 17px/1.2 var(--f-mono);color:var(--ink-3);border:1px solid transparent;transition:all .6s var(--ease)}
+.s07.r3 .link7{color:var(--teal);border-color:rgba(69,201,176,.7);background:rgba(69,201,176,.1);box-shadow:0 0 28px -6px rgba(69,201,176,.7)}
+.cursor7{position:absolute;left:1248px;top:492px;width:34px;height:34px;color:var(--ink);transform:translate(110px,150px);opacity:0;
+  transition:transform 1s var(--ease), opacity .4s ease;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.cursor7.on{transform:none;opacity:1}
+.ripple7{position:absolute;left:1214px;top:454px;width:84px;height:84px;border-radius:50%;border:2px solid var(--teal);transform:scale(.2);opacity:0;transition:transform .7s var(--ease) .75s, opacity .5s ease .75s}
+.ripple7.on{transform:scale(1);opacity:.9}
+.fin7{position:absolute;left:990px;top:832px;width:510px;height:78px;display:flex;align-items:center;gap:14px;padding:0 24px;border-radius:16px;
+  background:linear-gradient(90deg,rgba(69,201,176,.16),rgba(98,210,255,.12));border:1px solid rgba(98,210,255,.55);font:500 21px/1.2 var(--f-sans)}
+
+/* --- 08 example --- */
+.s08 .q8{left:120px;top:250px;width:700px}
+.s08 .q8 .nm{font-size:38px}
+.s08 .branch{left:1300px;width:510px;height:112px;display:flex;gap:16px;align-items:center}
+.s08 .branch .nm{font-size:30px;margin:4px 0 0}
+.band8{position:absolute;left:120px;top:842px;width:1690px;height:118px;border-radius:20px;border:1px solid var(--line);background:rgba(19,29,62,.6);display:flex;align-items:center;gap:22px;padding:0 30px}
+.dt{display:flex;align-items:center;gap:10px;font:500 16px/1 var(--f-mono);color:var(--ink-3)}
+.eq8{margin-left:auto;font:italic 400 36px/1 var(--f-serif);color:var(--ink-2);white-space:nowrap}
+.eq8 .hl{color:var(--teal)}
+
+/* --- 09 think-search-draft --- */
+.s09 .colh{position:absolute;top:246px}
+.vsep{position:absolute;left:810px;top:250px;width:1px;height:690px;background:var(--line)}
+.tl{position:absolute;height:26px;display:flex;border-radius:8px;overflow:hidden}
+.tl span{height:100%}
+.tl-lbl{position:absolute;font:500 14px/1 var(--f-mono);letter-spacing:.08em;color:var(--ink-3)}
+.loopn circle{stroke-width:2}
+.loopn text{font:italic 500 32px var(--f-serif);text-anchor:middle;dominant-baseline:central}
+.orbit{transform-box:view-box;transform-origin:1180px 580px;animation:spin 7s linear infinite}
+.doc9{position:absolute;left:1500px;top:320px;width:300px;height:440px;padding:22px 24px}
+.sec9{margin-top:18px}
+.sec9 .h{height:10px;width:46%;border-radius:5px;background:rgba(244,239,228,.25)}
+.sec9 .l{height:7px;border-radius:4px;background:rgba(244,239,228,.08);margin-top:10px;position:relative;overflow:hidden}
+.sec9 .l::after{content:'';position:absolute;inset:0;background:var(--amber);opacity:.75;transform:scaleX(0);transform-origin:left;transition:transform .8s var(--ease) var(--d,0s)}
+.sec9.on .l::after{transform:scaleX(1)}
+.sec9[data-step]{opacity:1;transform:none}
+
+/* --- 10 interleaving example --- */
+.doc10{position:absolute;left:120px;top:236px;width:540px;height:716px;padding:30px 34px}
+.d10h{font:italic 500 28px/1.15 var(--f-serif);color:var(--ink);margin-top:20px;display:flex;align-items:center;gap:10px;transition:color .5s}
+.d10h small{font:500 13px var(--f-mono);color:var(--teal);letter-spacing:.1em}
+.d10l{height:8px;border-radius:4px;background:rgba(244,239,228,.16);margin-top:11px}
+.meth{position:relative;margin-top:12px;height:170px;border-radius:12px;border:1px dashed rgba(244,239,228,.2);padding:14px;transition:border-color .5s, background .5s}
+.s10.r1 .meth{border-color:rgba(255,125,142,.75);background:rgba(255,125,142,.06)}
+.s10.r5 .meth{border-color:rgba(242,196,109,.6);border-style:solid;background:rgba(242,196,109,.05)}
+.caret{position:absolute;left:16px;top:14px;width:2px;height:24px;background:var(--ink);animation:blink 1s step-end infinite}
+.s10.r5 .caret{display:none}
+.gaptag{position:absolute;right:12px;top:-15px;background:#2A1522;border:1px solid var(--rose);color:var(--rose);font:500 14px/1 var(--f-mono);padding:6px 10px;border-radius:999px}
+.ml{height:8px;border-radius:4px;background:var(--amber);opacity:.7;margin-top:12px;transform:scaleX(0);transform-origin:left;transition:transform .8s var(--ease) var(--d,0s)}
+.s10.r5 .ml{transform:scaleX(1)}
+.edit-old,.edit-new{position:absolute;left:14px;right:14px;bottom:16px;font:400 16px/1.3 var(--f-mono);transition:all .6s var(--ease)}
+.edit-old{color:var(--ink-3);opacity:0}
+.s10.r5 .edit-old{opacity:1}
+.s10.r7 .edit-old{text-decoration:line-through;text-decoration-color:var(--rose);opacity:.35;transform:translateY(-22px)}
+.edit-new{color:var(--amber);opacity:0;transform:translateY(10px)}
+.s10.r7 .edit-new{opacity:1;transform:none}
+.s10.r6 .d10h{color:var(--amber)}
+.future{color:var(--ink-3)!important}
+.s10.r6 .future{color:rgba(242,196,109,.6)!important}
+.tl10{position:absolute;left:760px;width:1050px;height:84px;display:flex;align-items:flex-start;gap:24px}
+.tl10 .num{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 18px var(--f-mono);border:1.5px solid currentColor;background:#0B1226}
+.tl10 .t{font:italic 500 33px/1.05 var(--f-serif);color:var(--ink)}
+.tl10 .d{font:400 20px/1.35 var(--f-sans);color:var(--ink-2);margin-top:4px}
+.spine10{position:absolute;left:782px;top:262px;width:1px;height:600px;background:var(--line)}
+
+/* --- 11 tools --- */
+.s11 .card{position:absolute;top:248px;width:520px;height:560px;padding:30px 32px}
+.s11 .card .nm{font-size:58px;display:flex;align-items:center;gap:16px;margin-top:6px}
+.s11 .card .tokn{font:500 14px/1 var(--f-mono);color:var(--ink-3);margin-top:12px;letter-spacing:.02em}
+.mini{position:absolute;left:32px;right:32px;bottom:30px;height:260px;border-radius:14px;background:rgba(5,9,20,.55);border:1px solid var(--line);padding:18px 20px;overflow:hidden}
+.mh{height:10px;width:42%;border-radius:5px;background:rgba(244,239,228,.3);margin-top:14px;transition:background .6s, box-shadow .6s}
+.mh:first-child{margin-top:0}
+.mlr{height:7px;border-radius:4px;background:rgba(244,239,228,.12);margin-top:9px;transition:opacity .6s}
+.typ{height:7px;border-radius:4px;background:var(--amber);margin-top:9px;transform:scaleX(0);transform-origin:left;transition:transform .7s var(--ease) var(--d,0s)}
+.on .typ{transform:scaleX(1)}
+.on .mh.amberh{background:var(--amber)}
+.chk.on .mh{background:var(--amber);box-shadow:0 0 12px rgba(242,196,109,.6)}
+.chk.on .mlr{opacity:.25}
+.outline{position:absolute;right:18px;top:18px;width:150px;padding:10px 12px;border-radius:10px;border:1px solid rgba(98,210,255,.55);font:500 12px/1.7 var(--f-mono);color:var(--cyan);opacity:0;transform:translateX(16px);transition:all .7s var(--ease) .5s}
+.chk.on .outline{opacity:1;transform:none}
+.eold{position:relative;margin-top:9px;height:7px;border-radius:4px;background:rgba(244,239,228,.3)}
+.eold::after{content:'';position:absolute;left:-4px;right:-4px;top:3px;height:2px;background:var(--rose);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease) .3s}
+.edt.on .eold::after{transform:scaleX(1)}
+.edt.on .eold{opacity:.5}
+.enew{height:7px;border-radius:4px;background:var(--amber);margin-top:9px;width:88%;opacity:0;transform:translateX(-20px);transition:all .7s var(--ease) .9s}
+.edt.on .enew{opacity:1;transform:none}
+.qual{position:absolute;left:120px;top:848px;width:1680px;display:flex;align-items:center;gap:22px;font:400 22px/1 var(--f-sans);color:var(--ink-2)}
+.qual .q{font:italic 500 34px/1 var(--f-serif);color:var(--amber);padding:12px 26px;border:1px solid rgba(242,196,109,.45);border-radius:999px}
+
+/* --- 12 architecture --- */
+.s12 .roles{list-style:none;margin-top:14px}
+.s12 .roles li{font:400 19px/1.5 var(--f-sans);color:var(--ink-2);padding-left:22px;position:relative}
+.s12 .roles li::before{content:'';position:absolute;left:2px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--cyan)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.cap12{position:absolute;left:600px;top:806px;width:720px;padding:22px 28px;border-radius:18px;border:1px solid var(--line);background:rgba(19,29,62,.7);display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.cap12 .t{font:italic 500 30px/1.1 var(--f-serif)}
+.cap12 .d{font:400 18px/1.35 var(--f-sans);color:var(--ink-2);margin-top:6px}
+
+/* --- 13 information flow --- */
+.s13 .fn{position:absolute;top:300px;width:210px;height:112px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px 14px}
+.s13 .fn .nm{font-size:28px;margin:6px 0 0}
+.eqp{position:absolute;left:110px;top:476px;width:1700px;height:488px;border-radius:24px;border:1px solid var(--line);background:rgba(14,22,48,.55)}
+.concept{position:absolute;left:0;right:0;top:56px;display:flex;justify-content:center;align-items:center;gap:18px;font:400 22px/1 var(--f-sans);color:var(--ink-3)}
+.cbox{padding:16px 22px;border-radius:14px;border:1px solid var(--line);font:italic 500 32px/1 var(--f-serif);color:var(--ink)}
+.formal{position:absolute;left:0;right:0;top:198px;text-align:center;font:italic 400 64px/1 var(--f-serif);color:var(--ink)}
+.formal span{padding:0 4px;border-bottom:3px solid transparent}
+.formal .u1{border-color:var(--cyan)}.formal .u2{border-color:rgba(244,239,228,.5)}.formal .u3{border-color:var(--ink-3)}.formal .u4{border-color:var(--teal);color:var(--teal)}
+.formal sub{font-size:.55em}
+.formal-cap{position:absolute;left:0;right:0;top:300px;text-align:center;font:500 16px/1.6 var(--f-mono);color:var(--ink-3);letter-spacing:.04em}
+.take13{position:absolute;left:0;right:0;top:384px;text-align:center;font:italic 500 40px/1 var(--f-serif);color:var(--amber)}
+
+/* --- 14 tools != skill --- */
+.s14 .tile{position:absolute;top:286px;width:410px;height:316px;padding:24px 26px}
+.s14 .tile .vis{height:120px;display:flex;align-items:center;gap:10px;color:var(--rose)}
+.s14 .tile .nm{font-size:32px;margin-top:14px}
+.s14 .tile .desc{font-size:19px;margin-top:6px}
+.trj{position:absolute;left:110px;width:1700px;height:86px;display:flex;align-items:center;gap:20px}
+.trj .who{width:170px;font:italic 500 32px/1 var(--f-serif)}
+.trj .dots{display:flex;align-items:center;gap:12px;flex:1}
+.trj .dots i{width:20px;height:20px;border-radius:50%;border:2px solid var(--teal);background:rgba(69,201,176,.2)}
+.trj .dots i.bad{border-color:var(--rose);background:rgba(255,125,142,.2)}
+.trj .dots .line{flex:1;height:2px;background:linear-gradient(90deg,var(--line),transparent)}
+.trj .res{display:flex;align-items:center;gap:10px;font:500 18px/1 var(--f-mono);color:var(--teal)}
+.goal14{position:absolute;left:110px;top:880px;width:1700px;height:80px;border-radius:18px;border:1px solid rgba(172,158,255,.55);background:linear-gradient(90deg,rgba(172,158,255,.14),rgba(172,158,255,.03));display:flex;align-items:center;gap:20px;padding:0 30px;font:400 23px/1.3 var(--f-sans)}
+.goal14 b{font:italic 500 34px/1 var(--f-serif);color:var(--violet);font-weight:500}
+
+/* --- 15 preference construction --- */
+.crit{position:absolute;left:1010px;width:800px;height:168px;padding:22px 28px;display:grid;grid-template-columns:1fr 210px;gap:20px;align-items:center}
+.crit .nm{font-size:34px;margin-top:6px}
+.crit .desc{font-size:19px;margin-top:6px}
+.prio{position:absolute;right:20px;top:-14px;background:#1D1840;border:1px solid var(--violet);color:var(--violet);font:500 13px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;padding:6px 10px;border-radius:999px}
+.mp{display:flex;flex-direction:column;gap:12px}
+.mp .row{display:flex;align-items:center;gap:8px;font:500 14px/1 var(--f-mono);color:var(--ink-3)}
+.mp .row i{width:13px;height:13px;border-radius:50%;background:var(--teal)}
+.mp .bar{height:8px;border-radius:4px;background:rgba(244,239,228,.35)}
+.mp .w{color:var(--teal)}.mp .l{color:var(--rose)}
+.tr15 text{font:500 15px var(--f-mono)}
+.s15.r2 .t1x{opacity:1}
+.t1x{opacity:0;transition:opacity .6s ease .3s}
+.s15.r3 .rw{opacity:1}.rw{opacity:0;transition:opacity .6s ease .3s}
+.flow15{position:absolute;left:110px;top:846px;width:1700px;height:104px;display:flex;align-items:center;gap:22px}
+.flow15 .node{position:relative;flex:1;height:100%;display:flex;flex-direction:column;justify-content:center}
+.flow15 .node .nm{font-size:30px;margin-top:4px}
+.flow15 .arr{font:300 44px/1 var(--f-sans);color:var(--violet)}
+
+/* --- 16 loop --- */
+.ln16{position:absolute;width:300px;height:112px;text-align:center;display:flex;flex-direction:column;justify-content:center;padding:10px 16px}
+.ln16 .nm{font-size:30px;margin-top:4px}
+.ln16 .desc{font-size:17px;margin-top:4px}
+.ctr16{position:absolute;left:470px;top:540px;width:300px;text-align:center}
+.ctr16 .nm{font-size:34px;color:var(--violet)}
+.s16 .side{position:absolute;left:1160px;width:650px}
+.eq16{font:italic 400 31px/1.3 var(--f-serif);color:var(--ink);text-align:center;margin-top:16px;white-space:nowrap}
+.eq16 sub{font-size:.6em}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.82em;line-height:1.15;margin:0 4px}
+.frac span:first-child{border-bottom:1.5px solid var(--ink-3);padding:0 4px}
+
+/* --- 17 evaluation --- */
+.s17 .grph{position:absolute;top:240px}
+.s17 .ds{position:absolute;width:530px;height:236px;padding:24px 28px}
+.s17 .ds .nm{font-size:42px;margin-top:4px}
+.s17 .ds .desc{font-size:20px}
+.s17 .ds .n{position:absolute;right:24px;top:22px;font:500 14px/1 var(--f-mono);color:var(--ink-3);letter-spacing:.06em}
+.bl17{position:absolute;left:110px;top:826px;width:1700px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.bl17 .b{border-top:2px solid var(--line);padding-top:14px}
+.bl17 .b .t{font:italic 500 28px/1.1 var(--f-serif)}
+.bl17 .b .d{font:400 17px/1.4 var(--f-sans);color:var(--ink-2);margin-top:6px}
+
+/* --- 18 results charts --- */
+.chart{position:absolute}
+.chart .head18{display:flex;align-items:baseline;gap:16px}
+.chart .head18 .nm{font-size:36px;margin:0}
+.legend{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:8px;font:500 14px/1 var(--f-mono);color:var(--ink-2)}
+.legend i{width:14px;height:14px;border-radius:3px}
+.plot{position:absolute;left:60px;right:0;bottom:44px;height:400px}
+.gline{position:absolute;left:0;right:0;height:1px;background:rgba(244,239,228,.08)}
+.gline b{position:absolute;left:-50px;top:-8px;width:40px;text-align:right;font:500 13px/1 var(--f-mono);color:var(--ink-3);font-weight:500}
+.groups{position:absolute;inset:0;display:flex;justify-content:space-around;align-items:flex-end}
+.grp{position:relative;height:100%;display:flex;align-items:flex-end}
+.bars{display:flex;align-items:flex-end;gap:7px;height:100%}
+.bar{position:relative;width:38px;height:calc(var(--v) / var(--max) * 100%);border-radius:5px 5px 0 0;transform:scaleY(0);transform-origin:bottom;transition:transform 1s var(--ease) var(--d,0s)}
+.bars.on .bar{transform:scaleY(1)}
+.bar span{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:6px;font:500 14px/1 var(--f-mono);color:var(--ink-2);white-space:nowrap}
+.bar.k3 span{color:var(--cyan);font-weight:500}
+.bars[data-step]{opacity:1;transform:none}
+.bars[data-step] .bar span{opacity:0;transition:opacity .4s ease calc(var(--d,0s) + .55s)}
+.bars.on .bar span{opacity:1}
+.k0{background:rgba(244,239,228,.18)}.k1{background:rgba(244,239,228,.32)}.k2{background:rgba(244,239,228,.52)}.k3{background:linear-gradient(180deg,#8FE0FF,#3FA9DB);box-shadow:0 0 24px -6px rgba(98,210,255,.7)}
+.gl{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font:500 16px/1 var(--f-mono);color:var(--ink-2);letter-spacing:.04em;white-space:nowrap}
+.chart.rep .bar{width:30px}
+.ins{position:absolute;top:836px;height:84px;display:flex;align-items:center;gap:16px;padding:0 24px;border-radius:16px;border:1px solid rgba(98,210,255,.45);background:rgba(98,210,255,.07);font:400 20px/1.3 var(--f-sans);color:var(--ink)}
+.ins b{font:italic 500 40px/1 var(--f-serif);color:var(--cyan);font-weight:500;white-space:nowrap}
+.fnote{position:absolute;left:120px;top:942px;width:1680px;font:400 14px/1.45 var(--f-mono);color:var(--ink-3);letter-spacing:.02em}
+
+/* --- 19 ablation --- */
+.abp{position:absolute;top:244px;width:840px}
+.abp .full{display:flex;align-items:baseline;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.abp .full .big{font:italic 500 64px/1 var(--f-serif);color:var(--cyan)}
+.abp .full .t{font:400 20px/1.3 var(--f-sans);color:var(--ink-2)}
+.arow{position:absolute;left:0;width:840px;height:96px;display:grid;grid-template-columns:300px 170px 1fr;align-items:center;gap:14px}
+.arow .an{font:400 21px/1.25 var(--f-sans);color:var(--ink)}
+.arow .an small{display:block;font:500 13px/1.4 var(--f-mono);color:var(--ink-3);letter-spacing:.04em}
+.arow .av{font:500 19px/1 var(--f-mono);color:var(--ink-3)}
+.arow .av b{color:var(--ink);font-weight:500;font-size:22px}
+.abar{position:relative;height:26px;border-radius:6px;background:rgba(244,239,228,.05)}
+.abar i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--w) * 100%);border-radius:6px;background:linear-gradient(90deg,rgba(255,125,142,.5),var(--rose));transform:scaleX(0);transform-origin:left;transition:transform 1s var(--ease) .2s}
+.arow.on .abar i{transform:scaleX(1)}
+.abar em{position:absolute;top:50%;transform:translateY(-50%);left:calc(var(--w) * 100% + 12px);font:500 17px/1 var(--f-mono);color:var(--rose);font-style:normal}
+.take19{position:absolute;left:110px;top:800px;width:1700px;height:78px;border-radius:18px;border:1px solid var(--line);background:rgba(19,29,62,.75);display:flex;align-items:center;justify-content:center;gap:40px;font:400 22px/1.3 var(--f-sans);color:var(--ink-2)}
+.take19 b{font:italic 500 32px/1 var(--f-serif);font-weight:500}
+
+/* --- 20 conclusion --- */
+.lim{position:absolute;left:120px;width:1080px;height:150px;display:grid;grid-template-columns:64px 1fr 60px 330px;align-items:center;gap:18px}
+.lim .ico{width:64px;height:64px;border-radius:16px;border:1px solid rgba(255,125,142,.5);display:flex;align-items:center;justify-content:center;color:var(--rose)}
+.lim .nm{font-size:36px;margin:0}
+.lim .desc{font-size:19px;margin-top:4px}
+.lim .arr{font:300 40px/1 var(--f-sans);color:var(--ink-3);text-align:center}
+.lim .fut{padding:16px 20px;border-radius:14px;border:1px solid rgba(172,158,255,.5);background:rgba(172,158,255,.07)}
+.lim .fut .lbl{color:var(--violet)}
+.lim .fut div:last-child{font:italic 500 26px/1.1 var(--f-serif);margin-top:6px}
+.colh20{position:absolute;top:250px;font:500 13px/1 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.quote{position:absolute;left:210px;top:250px;width:1500px;text-align:center;font:italic 400 66px/1.18 var(--f-serif);color:var(--ink)}
+.recap20{position:absolute;left:210px;top:690px;width:1500px;display:flex;justify-content:center;gap:16px}
+.thanks{position:absolute;left:210px;top:800px;width:1500px;text-align:center;font:italic 400 46px/1 var(--f-serif);color:var(--ink-2)}
+.thanks b{color:var(--cyan);font-weight:400}
+
+/* ===========================================================
+   PRESENTER CHROME (outside the stage — never part of the slide)
+   =========================================================== */
+.progress{position:fixed;left:0;top:0;height:3px;width:100%;z-index:1001;background:rgba(255,255,255,.04)}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--cyan));transition:width .4s var(--ease)}
+.deck-controls{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;background:rgba(10,16,34,.82);border:1px solid rgba(244,239,228,.12);
+  backdrop-filter:blur(8px);font:500 14px/1 var(--f-mono);color:var(--ink-2);transition:opacity .4s ease;opacity:.92}
+body.idle .deck-controls{opacity:0;pointer-events:none}
+.deck-controls button{appearance:none;border:0;background:transparent;color:var(--ink-2);font:500 14px/1 var(--f-mono);height:34px;min-width:34px;padding:0 10px;border-radius:999px;cursor:pointer;letter-spacing:.06em}
+.deck-controls button:hover{background:rgba(244,239,228,.1);color:var(--ink)}
+.deck-controls button.big{font-size:22px}
+.deck-controls .ctr{min-width:74px;text-align:center;letter-spacing:.1em}
+.deck-controls .ctr b{color:var(--ink);font-weight:500}
+.deck-controls .sepv{width:1px;height:20px;background:rgba(244,239,228,.15)}
+.dots{display:flex;gap:5px;align-items:center;min-width:12px}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(244,239,228,.2);transition:background .3s}
+.dots i.on{background:var(--cyan)}
+#notesPanel{position:fixed;top:0;right:0;bottom:0;width:var(--notes-w);z-index:1002;background:#0B1124;border-left:1px solid rgba(244,239,228,.12);
+  transform:translateX(100%);transition:transform .35s var(--ease);overflow-y:auto;padding:28px 30px 90px;color:var(--ink);font:400 16px/1.55 var(--f-sans)}
+body.notes-open #notesPanel{transform:none}
+#notesPanel h3{font:italic 500 30px/1.1 var(--f-serif);margin:6px 0 4px}
+#notesPanel .meta{font:500 12px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+#notesPanel ol{list-style:none;margin:18px 0 0}
+#notesPanel li{padding:10px 12px;border-radius:10px;margin-bottom:6px;border:1px solid transparent;color:rgba(244,239,228,.45)}
+#notesPanel li .k{display:block;font:500 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px;color:var(--ink-3)}
+#notesPanel li.past{color:rgba(244,239,228,.62)}
+#notesPanel li.now{color:var(--ink);border-color:rgba(98,210,255,.5);background:rgba(98,210,255,.07)}
+#notesPanel li.now .k{color:var(--cyan)}
+#notesPanel .box{margin-top:16px;padding:12px 14px;border-radius:10px;border:1px solid rgba(244,239,228,.12)}
+#notesPanel .box .k{display:block;font:500 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:6px}
+.help{position:fixed;inset:0;z-index:1003;display:none;align-items:center;justify-content:center;background:rgba(3,6,14,.72)}
+.help.show{display:flex}
+.help .card{background:#0E1630;border:1px solid rgba(244,239,228,.15);border-radius:18px;padding:30px 36px;min-width:520px;font:400 16px/1.9 var(--f-sans);color:var(--ink-2)}
+.help h4{font:italic 500 32px/1 var(--f-serif);color:var(--ink);margin-bottom:14px}
+.help kbd{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;margin-right:10px;border-radius:6px;border:1px solid rgba(244,239,228,.25);font:500 13px/1.6 var(--f-mono);color:var(--ink)}
+#toast{position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:1004;padding:10px 18px;border-radius:999px;background:#0E1630;border:1px solid rgba(244,239,228,.2);font:500 14px/1 var(--f-mono);color:var(--ink);opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+@media print{.progress,#notesPanel,.help,#toast{display:none!important}}
+</style>
+</head>
+<body>
+<!-- Shared SVG symbols (icons) and gradients -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+    <symbol id="i-page" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7.5-6.2 1.6L9.6 18.5z"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4.5-1L19.5 8 16 4.5 5 15.5z"/><path d="M14 6.5l3.5 3.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="i-revise" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/><path d="M9 12.5l2 2 4-4.5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></symbol>
+    <symbol id="i-gui" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9.5 6.5h.01M8 13h8M8 16h5"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 4v5h-5M20 12a8 8 0 0 1-14 5.3M4 20v-5h5"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 4v5M12 15v5M4 12h5M15 12h5"/></symbol>
+    <radialGradient id="g-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#62D2FF" stop-opacity=".55"/><stop offset=".55" stop-color="#62D2FF" stop-opacity=".12"/><stop offset="1" stop-color="#62D2FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g-region" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#62D2FF" stop-opacity=".10"/><stop offset="1" stop-color="#62D2FF" stop-opacity=".02"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<div class="progress" aria-hidden="true"><div class="progress-fill" id="progFill"></div></div>
+<div class="deck-viewport" id="viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- =====================================================================
+     SLIDE 01 · TITLE            reveal states: 0 title · 1 subtitle · 2 authors · 3 network
+     ===================================================================== -->
+<section class="slide s01 active" data-act="Opening" data-title="Opening — WebThinker">
+  <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+    <g data-step="3" data-fx="fade">
+      <circle cx="1480" cy="540" r="160" class="ring"/>
+      <circle cx="1480" cy="540" r="290" class="ring"/>
+      <!-- spokes from the reasoning core to sources -->
+      <path class="w cyan thin draw" style="--d:.05s" d="M1480 478 L1480 318"/>
+      <path class="w cyan thin draw" style="--d:.15s" d="M1531 505 L1680 390"/>
+      <path class="w cyan thin draw" style="--d:.25s" d="M1540 553 L1730 598"/>
+      <path class="w cyan thin draw" style="--d:.35s" d="M1513 592 L1590 765"/>
+      <path class="w cyan thin draw" style="--d:.45s" d="M1447 592 L1370 765"/>
+      <path class="w cyan thin draw" style="--d:.55s" d="M1420 553 L1230 598"/>
+      <path class="w cyan thin draw" style="--d:.65s" d="M1429 505 L1280 390"/>
+      <!-- the web between sources -->
+      <path class="w teal thin dash" d="M1508 230 Q1620 250 1690 330"/>
+      <path class="w teal thin dash" d="M1740 400 Q1790 480 1762 560"/>
+      <path class="w teal thin dash" d="M1580 820 Q1480 880 1380 820"/>
+      <path class="w teal thin dash" d="M1199 572 Q1190 480 1236 428"/>
+      <path class="w teal thin dash" d="M1272 335 Q1350 240 1452 230"/>
+      <path class="w faint thin" d="M1730 640 Q1700 740 1630 790"/>
+      <!-- reasoning core -->
+      <circle cx="1480" cy="540" r="130" fill="url(#g-core)" class="core-glow"/>
+      <circle cx="1480" cy="540" r="62" fill="#0E1733" stroke="#62D2FF" stroke-width="2"/>
+      <text x="1480" y="552" text-anchor="middle" style="font:italic 500 40px 'Cormorant Garamond',Georgia,serif;fill:#F4EFE4">LRM</text>
+      <!-- sources -->
+      <g class="docn" transform="translate(1480,250)"><rect x="-22" y="-28" width="44" height="56" rx="5"/><path d="M-12 -12h24M-12 -2h24M-12 8h16"/><text y="50">paper</text></g>
+      <g class="docn" transform="translate(1708,362)"><rect x="-22" y="-28" width="44" height="56" rx="5"/><path d="M-12 -12h24M-12 -2h24M-12 8h16"/><text y="50">dataset</text></g>
+      <g class="docn" transform="translate(1762,605)"><rect x="-22" y="-28" width="44" height="56" rx="5"/><path d="M-12 -12h24M-12 -2h24M-12 8h16"/><text y="50">docs</text></g>
+      <g class="docn" transform="translate(1607,801)"><rect x="-22" y="-28" width="44" height="56" rx="5"/><path d="M-12 -12h24M-12 -2h24M-12 8h16"/><text y="50">forum</text></g>
+      <g class="docn" transform="translate(1353,801)"><rect x="-22" y="-28" width="44" height="56" rx="5"/><path d="M-12 -12h24M-12 -2h24M-12 8h16"/><text y="50">report</text></g>
+      <g class="docn" transform="translate(1197,605)"><rect x="-22" y="-28" width="44" height="56" rx="5"/><path d="M-12 -12h24M-12 -2h24M-12 8h16"/><text y="50">news</text></g>
+      <g class="docn" transform="translate(1251,361)"><rect x="-22" y="-28" width="44" height="56" rx="5"/><path d="M-12 -12h24M-12 -2h24M-12 8h16"/><text y="50">wiki</text></g>
+    </g>
+  </svg>
+  <div class="kicker kick1">Research Seminar · Paper Presentation</div>
+  <h1 class="t1-title">WebThinker</h1>
+  <p class="t1-sub" data-step="1">Empowering Large Reasoning Models<br>with Deep Research Capability</p>
+  <div class="t1-meta" data-step="2">
+    <!-- To add your name, put e.g. <div class="t1-aff">Presented by …</div> after the affiliations line. -->
+    <div class="t1-authors">Xiaoxi Li, Jiajie Jin, Guanting Dong, Hongjin Qian, Yongkang Wu, Ji-Rong Wen, Yutao Zhu, Zhicheng Dou</div>
+    <div class="t1-aff">Renmin University of China · BAAI · Huawei Poisson Lab</div>
+    <div class="t1-badges"><span class="badge">NeurIPS 2025</span><span class="badge ghost">arXiv 2504.21776</span></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 02 · THE CENTRAL QUESTION    0 question · 1 reasoning · 2 static knowledge · 3 gap
+     ===================================================================== -->
+<section class="slide s02" data-act="Act I · The Problem" data-title="The central question">
+  <div class="kicker">Act I · The problem</div>
+  <h2 class="qbig">Can a reasoning model conduct <em>real research</em> —<br>or can it only reason with what it already knows?</h2>
+
+  <div class="panel cyan" style="left:160px" data-step="1" data-fx="left">
+    <div class="lbl">Strength</div>
+    <div class="nm">Strong reasoning</div>
+    <svg viewBox="0 0 530 162" style="width:530px;height:162px;margin-top:14px">
+      <path class="w cyan" d="M24 128 L100 110 L176 98 L252 76 L328 64 L404 40 L480 22"/>
+      <g fill="#0E1733" stroke="#62D2FF" stroke-width="2">
+        <circle cx="24" cy="128" r="9"/><circle cx="100" cy="110" r="9"/><circle cx="176" cy="98" r="9"/><circle cx="252" cy="76" r="9"/><circle cx="328" cy="64" r="9"/><circle cx="404" cy="40" r="9"/><circle cx="480" cy="22" r="11" fill="#62D2FF"/>
+      </g>
+      <text x="24" y="154" class="wl" style="font-size:13px">step 1</text><text x="436" y="60" class="wl cyan" style="font-size:13px">step n</text>
+    </svg>
+    <p class="desc">Long-horizon reasoning: many consecutive steps before answering <span class="muted">— o1, DeepSeek-R1</span></p>
+  </div>
+
+  <div class="panel amber" style="left:1160px" data-step="2" data-fx="right">
+    <div class="lbl">Limitation</div>
+    <div class="nm">Static internal knowledge</div>
+    <svg viewBox="0 0 530 162" style="width:530px;height:162px;margin-top:14px">
+      <rect x="150" y="14" width="230" height="126" rx="18" fill="rgba(242,196,109,.06)" stroke="#F2C46D" stroke-width="1.6"/>
+      <g fill="rgba(242,196,109,.55)">
+        <circle cx="180" cy="44" r="4"/><circle cx="210" cy="44" r="4"/><circle cx="240" cy="44" r="4"/><circle cx="270" cy="44" r="4"/><circle cx="300" cy="44" r="4"/><circle cx="330" cy="44" r="4"/>
+        <circle cx="180" cy="74" r="4"/><circle cx="210" cy="74" r="4"/><circle cx="240" cy="74" r="4"/><circle cx="270" cy="74" r="4"/><circle cx="300" cy="74" r="4"/><circle cx="330" cy="74" r="4"/>
+        <circle cx="180" cy="104" r="4"/><circle cx="210" cy="104" r="4"/><circle cx="240" cy="104" r="4"/><circle cx="270" cy="104" r="4"/><circle cx="300" cy="104" r="4"/><circle cx="330" cy="104" r="4"/>
+      </g>
+      <svg x="364" y="0" width="34" height="34" class="ic" style="color:#F2C46D"><use href="#i-lock"/></svg>
+      <text x="392" y="134" class="wl amber" style="font:500 15px 'DM Sans',sans-serif">parameters θ</text>
+    </svg>
+    <p class="desc">Stored in parameters — frozen at training time</p>
+  </div>
+
+  <div class="s02-gap" data-step="3" data-fx="scale">
+    <svg viewBox="0 0 400 110" style="width:400px;height:110px">
+      <path class="w rose dash" d="M0 55 L140 55"/><path class="w rose dash" d="M260 55 L400 55"/>
+      <circle cx="200" cy="55" r="46" fill="rgba(255,125,142,.1)" stroke="#FF7D8E" stroke-width="2"/>
+      <text x="200" y="74" text-anchor="middle" style="font:italic 500 58px 'Cormorant Garamond',Georgia,serif;fill:#FF7D8E">?</text>
+    </svg>
+    <div class="gap-lbl">Knowledge gap</div>
+    <div class="gap-sub">facts it never learned —<br>new, specific, or after training</div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 03 · THE FUNDAMENTAL LIMITATION   0 title · 1 region+chain · 2 gap · 3 term · 4 term
+     ===================================================================== -->
+<section class="slide s03" data-act="Act I · The Problem" data-title="Where pure reasoning runs out">
+  <div class="kicker">Act I · The problem</div>
+  <h2 class="title">Where pure reasoning <em>runs out</em></h2>
+  <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+    <g data-step="1" data-fx="fade">
+      <circle cx="540" cy="640" r="280" fill="url(#g-region)" stroke="rgba(244,239,228,.35)" stroke-width="1.5" stroke-dasharray="6 8"/>
+      <text x="540" y="410" text-anchor="middle" class="wl" style="font-size:15px;letter-spacing:.16em">INTERNAL KNOWLEDGE · STATIC</text>
+      <text x="540" y="436" text-anchor="middle" class="wl" style="font-size:13px">what the parameters already contain</text>
+      <path class="w cyan draw" style="--d:.2s" d="M380 800 L450 700 L560 740 L650 630 L760 590"/>
+      <g fill="#0E1733" stroke="#62D2FF" stroke-width="2">
+        <circle cx="380" cy="800" r="12"/><circle cx="450" cy="700" r="12"/><circle cx="560" cy="740" r="12"/><circle cx="650" cy="630" r="12"/><circle cx="760" cy="590" r="13" fill="#62D2FF"/>
+      </g>
+      <text x="330" y="846" class="wl cyan">reasoning steps</text>
+    </g>
+    <g data-step="2" data-fx="fade">
+      <path class="w rose dash" d="M774 584 L928 506"/>
+      <circle cx="960" cy="490" r="34" fill="rgba(255,125,142,.12)" stroke="#FF7D8E" stroke-width="2"/>
+      <text x="960" y="508" text-anchor="middle" style="font:italic 500 46px 'Cormorant Garamond',Georgia,serif;fill:#FF7D8E">?</text>
+      <text x="960" y="414" text-anchor="middle" style="font:500 21px 'DM Sans',sans-serif;fill:#FF7D8E">can't proceed confidently</text>
+      <text x="960" y="440" text-anchor="middle" class="wl">the next step needs an outside fact</text>
+    </g>
+  </svg>
+  <div class="panel teal" style="top:300px;height:240px" data-step="3" data-fx="right">
+    <div class="lbl">Term 1</div>
+    <div class="nm">Knowledge-intensive tasks</div>
+    <p class="desc">Need external facts and evidence from <b style="color:var(--ink);font-weight:500">many sources</b> — not just good logic.</p>
+  </div>
+  <div class="panel amber" style="top:580px;height:270px" data-step="4" data-fx="right">
+    <div class="lbl">Term 2</div>
+    <div class="nm">Synthesis of diverse web information</div>
+    <p class="desc">Not just collecting pages — <b style="color:var(--ink);font-weight:500">combining</b> them into one meaningful conclusion.</p>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 04 · WHY EXISTING APPROACHES FALL SHORT (Fig. 2)
+     0 title · 1 standard RAG · 2 advanced RAG · 3 two problems · 4 WebThinker
+     ===================================================================== -->
+<section class="slide s04" data-act="Act I · The Problem" data-title="Why existing approaches fall short">
+  <div class="kicker">Act I · The problem · Fig. 2</div>
+  <h2 class="title">Why existing approaches <em>fall short</em></h2>
+
+  <!-- lane (a) -->
+  <div data-step="1" data-fx="left">
+    <div class="lane-lbl" style="top:262px"><span class="lbl">(a)</span><div class="nm">Standard RAG</div></div>
+    <div class="pill" style="left:430px;top:270px;width:160px">Question</div>
+    <div class="pill teal" style="left:640px;top:270px;width:170px"><svg class="ic" style="width:22px;height:22px"><use href="#i-search"/></svg>Search</div>
+    <div class="pill" style="left:860px;top:270px;width:160px">Results</div>
+    <div class="pill" style="left:1070px;top:270px;width:200px">Traditional LLM</div>
+    <div class="pill" style="left:1320px;top:270px;width:140px">Answer</div>
+    <div class="verdict" style="left:1510px;top:280px">shallow search ·<br>one retrieval, then answer</div>
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="w" data-arrow d="M592 300 L636 300"/><path class="w" data-arrow d="M812 300 L856 300"/>
+      <path class="w" data-arrow d="M1022 300 L1066 300"/><path class="w" data-arrow d="M1272 300 L1316 300"/>
+    </svg>
+  </div>
+
+  <!-- lane (b) -->
+  <div data-step="2" data-fx="left">
+    <div class="lane-lbl" style="top:430px"><span class="lbl">(b)</span><div class="nm">Advanced RAG</div><span class="lbl" style="margin-top:6px">predefined workflow</span></div>
+    <div class="pill" style="left:430px;top:440px;width:160px">Question</div>
+    <div class="pill" style="left:640px;top:440px;width:190px">Query planner</div>
+    <div class="pill sm teal" style="left:880px;top:392px;width:140px">Search</div>
+    <div class="pill sm teal" style="left:880px;top:448px;width:140px">Search</div>
+    <div class="pill sm teal" style="left:880px;top:504px;width:140px">Search</div>
+    <div class="pill" style="left:1070px;top:440px;width:140px">Merge</div>
+    <div class="pill" style="left:1260px;top:440px;width:150px">LLM</div>
+    <div class="pill" style="left:1460px;top:440px;width:140px">Answer</div>
+    <div class="verdict" style="left:1640px;top:448px">fixed steps,<br>set in advance</div>
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="w" data-arrow d="M592 470 L636 470"/>
+      <path class="w" data-arrow d="M832 470 C855 470 855 414 876 414"/><path class="w" data-arrow d="M832 470 L876 470"/><path class="w" data-arrow d="M832 470 C855 470 855 526 876 526"/>
+      <path class="w" d="M1022 414 C1045 414 1045 470 1066 470"/><path class="w" data-arrow d="M1022 470 L1066 470"/><path class="w" d="M1022 526 C1045 526 1045 470 1066 470"/>
+      <path class="w" data-arrow d="M1212 470 L1256 470"/><path class="w" data-arrow d="M1412 470 L1456 470"/>
+      <path class="w dash" data-arrow d="M1335 502 C1335 580 735 580 735 504"/>
+      <text x="1035" y="574" text-anchor="middle" class="wl">need another search? → next RAG iteration</text>
+    </svg>
+  </div>
+
+  <!-- the two problems -->
+  <div class="prob" style="left:430px;width:660px" data-step="3" data-fx="fade"><b style="font:italic 500 34px var(--f-serif)">1</b><span><b>Limited deep exploration</b><br><span style="color:var(--ink-2)">stops at the retrieved pages — linked pages are never explored</span></span></div>
+  <div class="prob" style="left:1120px;width:690px;--d:.15s" data-step="3" data-fx="fade"><b style="font:italic 500 34px var(--f-serif)">2</b><span><b>Limited LRM ↔ search interaction</b><br><span style="color:var(--ink-2)">the fixed workflow decides when to search — not the model</span></span></div>
+
+  <!-- lane (c) -->
+  <div data-step="4" data-fx="left">
+    <div class="lane-lbl" style="top:760px"><span class="lbl c-cyan">(c)</span><div class="nm">WebThinker</div><span class="lbl" style="margin-top:6px">tools inside thinking</span></div>
+    <div class="band"><span class="lbl">continuous deep thinking with tools · reasoning LLMs</span></div>
+    <div class="pill" style="left:430px;top:786px;width:160px">Question</div>
+    <div class="pill cyan" style="left:650px;top:786px;width:140px"><svg class="ic" style="width:22px;height:22px"><use href="#i-spark"/></svg>Think</div>
+    <div class="pill teal" style="left:840px;top:786px;width:240px">Deep Web Explore</div>
+    <div class="pill teal" style="left:1130px;top:786px;width:180px">Returned info</div>
+    <div class="pill cyan" style="left:1360px;top:786px;width:140px">Think</div>
+    <div class="pill cyan" style="left:1640px;top:786px;width:140px">Answer</div>
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="w cyan" data-arrow d="M592 816 L646 816"/><path class="w cyan" data-arrow d="M792 816 L836 816"/>
+      <path class="w teal" data-arrow d="M1082 816 L1126 816"/><path class="w cyan" data-arrow d="M1312 816 L1356 816"/>
+      <path class="w cyan dash" data-arrow d="M1502 816 L1636 816"/>
+    </svg>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 05 · THE KEY IDEA    0 title · 1 LRM · 2 tools · 3 training · 4 agent · 5 roadmap
+     ===================================================================== -->
+<section class="slide s05" data-act="Act I · The Problem" data-title="The key idea">
+  <div class="kicker">The idea</div>
+  <h2 class="title">The key idea behind <em>WebThinker</em></h2>
+  <p class="subtitle">Not a new foundation model — a framework around an existing one.</p>
+
+  <div class="panel cyan blk" style="left:120px" data-step="1">
+    <div class="lbl">Existing</div>
+    <div class="nm">Reasoning model</div>
+    <p class="desc">An off-the-shelf LRM<br><span class="mono" style="font-size:16px;color:var(--ink-3)">QwQ-32B · DeepSeek-R1</span></p>
+  </div>
+  <div class="op" style="left:470px" data-step="2" data-fx="fade">+</div>
+  <div class="panel teal blk" style="left:550px" data-step="2">
+    <div class="lbl">Equipped with</div>
+    <div class="nm">Research tools</div>
+    <div class="chips"><span class="chip teal">search</span><span class="chip teal">navigate</span><span class="chip amber">draft</span><span class="chip amber">check</span><span class="chip amber">edit</span></div>
+  </div>
+  <div class="op" style="left:900px" data-step="3" data-fx="fade">+</div>
+  <div class="panel violet blk" style="left:980px;width:300px" data-step="3">
+    <div class="lbl">Trained to</div>
+    <div class="nm">Use them well</div>
+    <p class="desc">RL · iterative<br>online DPO</p>
+  </div>
+  <div class="op" style="left:1282px" data-step="4" data-fx="fade">→</div>
+  <div class="panel blk result" data-step="4" data-fx="scale">
+    <div class="lbl c-cyan">Becomes a</div>
+    <div class="nm">Deep research agent</div>
+    <div class="big">WebThinker</div>
+  </div>
+
+  <div class="roadmap" data-step="5">
+    <div class="rm" style="border-color:var(--teal)"><div class="n c-teal">Contribution 01</div><div class="t">Deep Web Explorer</div><div class="d">Search, click, go deeper than the first results</div></div>
+    <div class="rm" style="border-color:var(--amber)"><div class="n c-amber">Contribution 02</div><div class="t">Autonomous Think-Search-and-Draft</div><div class="d">Write the report while still researching</div></div>
+    <div class="rm" style="border-color:var(--violet)"><div class="n c-violet">Contribution 03</div><div class="t">RL-based training</div><div class="d">Iterative online DPO for better tool use</div></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 06 · TWO OPERATING MODES   0 title · 1 root · 2 mode 1 · 3 mode 2 · 4 shared explorer
+     ===================================================================== -->
+<section class="slide s06" data-act="Act II · How It Works" data-title="Two operating modes">
+  <div class="kicker">Act II · How WebThinker works · Fig. 3</div>
+  <h2 class="title">Two operating <em>modes</em></h2>
+
+  <div data-step="1" data-fx="left">
+    <div class="node" style="left:110px;top:500px;width:220px;height:100px;display:flex;flex-direction:column;justify-content:center"><div class="lbl">Input</div><div class="nm" style="font-size:30px">Research question</div></div>
+    <div class="node cyan" style="left:400px;top:478px;width:290px;height:144px;display:flex;flex-direction:column;justify-content:center"><div class="lbl">Main LRM</div><div class="nm" style="font-size:40px">WebThinker</div></div>
+    <svg class="wires" viewBox="0 0 1920 1080"><path class="w" data-arrow d="M332 550 L396 550"/></svg>
+  </div>
+
+  <!-- mode 1 -->
+  <div data-step="2">
+    <div class="mode-h" style="top:222px"><div class="nm">① Problem-Solving Mode</div><div class="desc">Answer complex questions — explore the web whenever knowledge runs out.</div></div>
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="w cyan draw" data-arrow d="M692 530 C740 530 740 390 788 390"/>
+      <path class="w thin" d="M820 390 L1560 390"/>
+      <g class="tok r"><circle cx="820" cy="390" r="26"/><text x="820" y="390">r</text></g>
+      <g class="tok s"><circle cx="925" cy="390" r="26"/><text x="925" y="390">S</text></g>
+      <g class="tok i"><circle cx="1030" cy="390" r="26"/><text x="1030" y="390">I</text></g>
+      <g class="tok r"><circle cx="1135" cy="390" r="26"/><text x="1135" y="390">r</text></g>
+      <g class="tok s"><circle cx="1240" cy="390" r="26"/><text x="1240" y="390">S</text></g>
+      <g class="tok i"><circle cx="1345" cy="390" r="26"/><text x="1345" y="390">I</text></g>
+      <g class="tok r"><circle cx="1450" cy="390" r="26"/><text x="1450" y="390">r</text></g>
+      <g class="tok a"><circle cx="1560" cy="390" r="30"/><text x="1560" y="390">A</text></g>
+      <text x="925" y="446" text-anchor="middle" class="wl teal">Deep Web Explorer</text>
+      <path class="w cyan" data-arrow d="M1592 390 L1636 390"/>
+    </svg>
+    <div class="pill cyan" style="left:1640px;top:360px;width:170px">Answer</div>
+  </div>
+
+  <!-- mode 2 -->
+  <div data-step="3">
+    <div class="mode-h" style="top:600px"><div class="nm">② Report Generation Mode</div><div class="desc">Write a full research report while thinking and searching.</div></div>
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="w amber draw" data-arrow d="M692 570 C740 570 740 780 788 780"/>
+      <path class="w thin" d="M820 780 L1560 780"/>
+      <g class="tok r"><circle cx="820" cy="780" r="26"/><text x="820" y="780">r</text></g>
+      <g class="tok s"><circle cx="925" cy="780" r="26"/><text x="925" y="780">S</text></g>
+      <g class="tok i"><circle cx="1030" cy="780" r="26"/><text x="1030" y="780">I</text></g>
+      <g class="tok r"><circle cx="1135" cy="780" r="26"/><text x="1135" y="780">r</text></g>
+      <g class="tok wr"><circle cx="1240" cy="780" r="26"/><text x="1240" y="780">W</text></g>
+      <g class="tok wr"><circle cx="1345" cy="780" r="26"/><text x="1345" y="780">C</text></g>
+      <g class="tok wr"><circle cx="1450" cy="780" r="26"/><text x="1450" y="780">E</text></g>
+      <g class="tok r"><circle cx="1560" cy="780" r="26"/><text x="1560" y="780">r</text></g>
+      <text x="925" y="836" text-anchor="middle" class="wl teal">Deep Web Explorer</text>
+      <text x="1240" y="836" text-anchor="middle" class="wl amber">write</text>
+      <text x="1345" y="836" text-anchor="middle" class="wl amber">check</text>
+      <text x="1450" y="836" text-anchor="middle" class="wl amber">edit</text>
+      <path class="w amber" data-arrow d="M1588 780 L1636 780"/>
+    </svg>
+    <div class="pill amber" style="left:1640px;top:750px;width:170px"><svg class="ic" style="width:22px;height:22px"><use href="#i-page"/></svg>Report</div>
+    <div class="legend6"><span><b class="c-ink">r</b> reasoning</span><span><b class="c-teal">S</b> search</span><span><b class="c-teal">I</b> returned info</span><span><b class="c-amber">W C E</b> write · check · edit</span><span><b class="c-cyan">A</b> answer</span></div>
+  </div>
+
+  <div class="node teal" style="left:110px;top:700px;width:580px" data-step="4" data-fx="scale">
+    <div class="lbl">Shared by both modes</div>
+    <div class="nm" style="font-size:32px">The same Deep Web Explorer</div>
+    <p class="desc" style="font-size:19px">Mode ② only adds the writing tools on top.</p>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 07 · CONTRIBUTION 1: DEEP WEB EXPLORER
+     0 title+LRM · 1 search · 2 open page · 3 link discovered · 4 click deeper · 5 extract & return
+     ===================================================================== -->
+<section class="slide s07" data-act="Act II · How It Works" data-title="Contribution 1 — Deep Web Explorer">
+  <div class="kicker">Contribution 01</div>
+  <h2 class="title">Deep Web <em>Explorer</em></h2>
+  <p class="subtitle" data-step="5" data-fx="fade">Not limited to the first results — it goes as deep as the question needs.</p>
+
+  <div class="node cyan" style="left:110px;top:420px;width:320px;height:190px">
+    <div class="lbl">Main LRM</div>
+    <div class="nm" style="font-size:31px">Hits a knowledge gap</div>
+    <p class="desc" style="font-size:19px">→ issues a search query</p>
+  </div>
+
+  <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+    <path class="w teal draw" data-step="1" data-arrow d="M432 470 C478 470 474 290 516 290"/>
+    <path class="w teal draw" data-step="2" data-arrow d="M882 511 C935 511 935 400 986 400"/>
+    <path class="w teal draw" data-step="4" style="--d:.7s" data-arrow d="M1300 496 C1380 496 1390 470 1456 470"/>
+    <g data-step="5" data-fx="fade">
+      <path class="w cyan draw" d="M1635 762 C1635 846 1600 871 1504 871"/>
+      <path class="w cyan draw" style="--d:.4s" data-arrow d="M988 871 L300 871 C272 871 270 850 270 614"/>
+      <path class="w cyan flow" style="opacity:.6" d="M988 871 L300 871 C272 871 270 850 270 614"/>
+    </g>
+  </svg>
+
+  <!-- search engine + results -->
+  <div data-step="1">
+    <div class="pill teal" style="left:520px;top:262px;width:360px;height:58px"><svg class="ic"><use href="#i-search"/></svg>Search engine <span class="mono" style="font-size:14px;color:var(--ink-3)">T<sub>s</sub></span></div>
+    <div class="node res-card">
+      <div class="lbl">top-10 · title, URL, snippet</div>
+      <div class="res-row"><i></i><u></u></div>
+      <div class="res-row hit"><i style="width:80%"></i><u></u></div>
+      <div class="res-row"><i style="width:58%"></i><u style="width:80%"></u></div>
+      <div class="res-row"><i style="width:66%"></i><u></u></div>
+      <div class="res-row"><i style="width:50%"></i><u style="width:74%"></u></div>
+    </div>
+  </div>
+
+  <!-- opened page -->
+  <div class="node page teal" style="left:990px;top:262px;width:330px;height:498px" data-step="2">
+    <div class="lbl">Opened page</div>
+    <div class="nm" style="font-size:28px">Article / paper</div>
+    <div class="ln m"></div><div class="ln"></div><div class="ln s"></div><div class="ln m"></div><div class="ln"></div>
+    <div class="link7"><svg class="ic" style="width:18px;height:18px;vertical-align:-3px"><use href="#i-link"/></svg> link: dataset page</div>
+    <div class="ln m"></div><div class="ln s"></div><div class="ln"></div>
+  </div>
+  <div class="chip teal" style="position:absolute;left:1040px;top:690px" data-step="3" data-fx="fade">↑ link discovered</div>
+
+  <!-- click -->
+  <div class="ripple7" data-step="4" data-fx="fade"></div>
+  <svg class="cursor7 ic fill" data-step="4" viewBox="0 0 24 24"><use href="#i-cursor"/></svg>
+  <div class="chip" style="position:absolute;left:1336px;top:520px;--d:.6s;padding:6px 10px" data-step="4" data-fx="fade">click</div>
+
+  <!-- deeper page -->
+  <div class="node page teal" style="left:1460px;top:350px;width:350px;height:410px;--d:.9s" data-step="4" data-fx="right">
+    <div class="lbl">One level deeper</div>
+    <div class="nm" style="font-size:28px">Dataset page</div><div class="mono" style="font-size:13px;color:var(--ink-3);margin-top:6px">via link clicking · T<sub>n</sub></div>
+    <div class="ln m"></div><div class="ln s"></div>
+    <div class="ln" style="background:rgba(98,210,255,.55)"></div><div class="ln m" style="background:rgba(98,210,255,.55)"></div>
+    <div class="ln s"></div><div class="ln m"></div><div class="ln"></div>
+  </div>
+
+  <!-- extracted info -->
+  <div class="fin7" data-step="5"><svg class="ic c-cyan"><use href="#i-ok"/></svg><span><b style="font-weight:500">Final Information</b> <span class="muted">→ back to the main LRM</span></span></div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 08 · EXAMPLE: FEDERATED LEARNING FAIRNESS
+     0 query · 1 paper found · 2 Q definition · 3 Q datasets · 4 Q other papers · 5 D_t evolves
+     ===================================================================== -->
+<section class="slide s08" data-act="Act II · How It Works" data-title="Exploration evolves with discovery">
+  <div class="kicker">Deep Web Explorer · example</div>
+  <h2 class="title">Exploration <em>evolves</em> with discovery</h2>
+
+  <div class="node q8 cyan"><div class="lbl">Research question</div><div class="nm">“Find recent research on federated learning fairness”</div></div>
+
+  <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+    <path class="w teal draw" data-step="1" data-arrow d="M470 396 C470 520 490 540 556 540"/>
+    <path class="w teal draw" data-step="2" data-arrow d="M1144 500 C1225 500 1215 306 1296 306"/>
+    <path class="w teal draw" data-step="3" data-arrow d="M1144 540 C1220 540 1220 526 1296 526"/>
+    <path class="w teal draw" data-step="4" data-arrow d="M1144 580 C1225 580 1215 746 1296 746"/>
+  </svg>
+
+  <div class="node teal" style="left:560px;top:440px;width:580px;height:200px;display:flex;gap:20px;align-items:center" data-step="1" data-fx="scale">
+    <svg class="ic c-teal" style="width:64px;height:64px;stroke-width:1.4"><use href="#i-page"/></svg>
+    <div><div class="lbl">Discovered while exploring</div><div class="nm" style="font-size:34px">A paper introducing a <span class="c-amber">new fairness metric</span></div></div>
+  </div>
+
+  <div class="node branch" style="top:250px" data-step="2" data-fx="right"><svg class="ic c-teal"><use href="#i-search"/></svg><div><div class="lbl">New question</div><div class="nm">Its mathematical definition?</div></div></div>
+  <div class="node branch" style="top:470px" data-step="3" data-fx="right"><svg class="ic c-teal"><use href="#i-search"/></svg><div><div class="lbl">New question</div><div class="nm">Which datasets were used?</div></div></div>
+  <div class="node branch" style="top:690px" data-step="4" data-fx="right"><svg class="ic c-teal"><use href="#i-search"/></svg><div><div class="lbl">New question</div><div class="nm">Other papers evaluating it?</div></div></div>
+
+  <div class="band8" data-step="5">
+    <div class="lbl" style="color:var(--teal);text-transform:none;font-size:15px">D<sub>t</sub> CHANGES</div>
+    <div class="dt"><span class="chip">search results</span>→<span class="chip teal">paper content</span>→<span class="chip cyan">dataset page</span></div>
+    <div class="eq8">P(R<sub>e,t</sub> | R<sub>e,&lt;t</sub>, q<sub>s</sub>, <span class="hl">D<sub>t</sub></span>, I<sub>e</sub>) <span class="mono" style="font-size:14px;font-style:normal;color:var(--ink-3);margin-left:8px">Eq. 3</span></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 09 · CONTRIBUTION 2: AUTONOMOUS THINK-SEARCH-AND-DRAFT
+     0 title · 1 traditional · 2 its timeline · 3 think · 4 search · 5 draft · 6 loop closes
+     ===================================================================== -->
+<section class="slide s09" data-act="Act II · How It Works" data-title="Contribution 2 — Think-Search-and-Draft">
+  <div class="kicker">Contribution 02</div>
+  <h2 class="title">Autonomous <em>Think-Search-and-Draft</em></h2>
+  <div class="vsep"></div>
+
+  <!-- traditional -->
+  <div data-step="1" data-fx="left">
+    <div class="lbl colh" style="left:140px">Traditional pipeline</div>
+    <div class="node teal" style="left:180px;top:300px;width:460px;height:86px;display:flex;align-items:center;gap:14px"><svg class="ic c-teal"><use href="#i-search"/></svg><span class="nm" style="margin:0;font-size:32px">Search</span></div>
+    <div class="node teal" style="left:180px;top:446px;width:460px;height:86px;display:flex;align-items:center;gap:14px"><svg class="ic c-teal"><use href="#i-db"/></svg><span class="nm" style="margin:0;font-size:32px">Collect all documents</span></div>
+    <div class="node amber" style="left:180px;top:592px;width:460px;height:86px;display:flex;align-items:center;gap:14px"><svg class="ic c-amber"><use href="#i-page"/></svg><span class="nm" style="margin:0;font-size:32px">Generate complete report</span></div>
+    <svg class="wires" viewBox="0 0 1920 1080"><path class="w" data-arrow d="M410 388 L410 442"/><path class="w" data-arrow d="M410 534 L410 588"/></svg>
+  </div>
+  <div data-step="2" data-fx="fade">
+    <span class="tl-lbl" style="left:140px;top:744px">research</span><span class="tl-lbl" style="left:600px;top:744px;color:var(--amber)">write</span>
+    <div class="tl" style="left:140px;top:768px;width:560px"><span style="width:78%;background:rgba(69,201,176,.6)"></span><span style="width:22%;background:var(--amber)"></span></div>
+    <div class="desc" style="position:absolute;left:140px;top:812px;width:600px;font-size:22px">Writing starts only <b style="color:var(--ink);font-weight:500">after all research is done</b>.</div>
+  </div>
+
+  <!-- WebThinker loop -->
+  <div class="lbl colh c-cyan" style="left:880px" data-step="3" data-fx="fade">WebThinker</div>
+  <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+    <g class="loopn" data-step="3" data-fx="scale"><circle cx="1180" cy="390" r="62" fill="rgba(98,210,255,.12)" stroke="#62D2FF"/><text x="1180" y="390" fill="#62D2FF">Think</text></g>
+    <path class="w cyan draw" data-step="4" data-arrow d="M1251 404 A190 190 0 0 1 1368 606"/>
+    <g class="loopn" data-step="4" data-fx="scale" style="--d:.5s"><circle cx="1345" cy="675" r="62" fill="rgba(69,201,176,.12)" stroke="#45C9B0"/><text x="1345" y="675" fill="#45C9B0">Search</text></g>
+    <path class="w teal draw" data-step="5" data-arrow d="M1297 730 A190 190 0 0 1 1063 730"/>
+    <g class="loopn" data-step="5" data-fx="scale" style="--d:.5s"><circle cx="1015" cy="675" r="62" fill="rgba(242,196,109,.12)" stroke="#F2C46D"/><text x="1015" y="675" fill="#F2C46D">Draft</text></g>
+    <path class="w amber draw" data-step="6" data-arrow d="M992 606 A190 190 0 0 1 1109 404"/>
+    <g data-step="6" data-fx="fade" style="--d:.6s">
+      <g class="orbit"><circle cx="1180" cy="390" r="0"/><circle cx="1180" cy="770" r="7" fill="#F4EFE4"/></g>
+      <text x="1180" y="586" text-anchor="middle" class="wl" style="font-size:15px">repeat</text>
+    </g>
+  </svg>
+  <div class="node doc9" data-step="5" data-fx="right" style="--d:.3s">
+    <div class="lbl c-amber">Report · in progress</div>
+    <div class="sec9" data-step="5" style="--d:.6s"><div class="h"></div><div class="l" style="--d:.7s"></div><div class="l" style="--d:.8s;width:86%"></div><div class="l" style="--d:.9s;width:70%"></div></div>
+    <div class="sec9" data-step="6" style="--d:.9s"><div class="h"></div><div class="l" style="--d:1s"></div><div class="l" style="--d:1.1s;width:80%"></div><div class="l" style="--d:1.2s;width:90%"></div></div>
+    <div class="sec9" data-step="6"><div class="h"></div><div class="l" style="--d:1.5s"></div><div class="l" style="--d:1.6s;width:76%"></div><div class="l" style="--d:1.7s;width:84%"></div></div>
+    <div class="sec9" data-step="6"><div class="h"></div><div class="l" style="--d:2s;width:66%"></div><div class="l" style="--d:2.1s"></div></div>
+  </div>
+  <div data-step="6" data-fx="fade" style="--d:.4s">
+    <div class="tl" style="left:880px;top:830px;width:920px">
+      <span style="width:8%;background:var(--cyan)"></span><span style="width:12%;background:var(--teal)"></span><span style="width:9%;background:var(--amber)"></span>
+      <span style="width:7%;background:var(--cyan)"></span><span style="width:14%;background:var(--teal)"></span><span style="width:11%;background:var(--amber)"></span>
+      <span style="width:6%;background:var(--cyan)"></span><span style="width:10%;background:var(--teal)"></span><span style="width:13%;background:var(--amber)"></span><span style="width:10%;background:var(--cyan)"></span>
+    </div>
+    <span class="tl-lbl" style="left:880px;top:806px">think · search · draft · think · search · draft …</span>
+    <div style="position:absolute;left:880px;top:876px;font:italic 500 40px/1 var(--f-serif);color:var(--amber)">Writing starts before research ends.</div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 10 · WHY INTERLEAVING MATTERS (federated learning in healthcare)
+     0 doc · 1 gap · 2 search · 3 explore · 4 gather · 5 draft · 6 check · 7 edit
+     ===================================================================== -->
+<section class="slide s10" data-act="Act II · How It Works" data-title="Why interleaving matters">
+  <div class="kicker">Think-Search-and-Draft · example</div>
+  <h2 class="title">Why interleaving <em>matters</em></h2>
+
+  <div class="node doc10">
+    <div class="lbl c-amber">Report in progress</div>
+    <div class="nm" style="font-size:34px">Federated Learning in Healthcare</div>
+    <div class="d10h">1 · Introduction <small>✓ WRITTEN</small></div>
+    <div class="d10l" style="width:96%"></div><div class="d10l" style="width:88%"></div><div class="d10l" style="width:92%"></div><div class="d10l" style="width:60%"></div>
+    <div class="d10h">2 · Methodology</div>
+    <div class="meth">
+      <span class="caret"></span>
+      <span class="gaptag" data-step="1" data-fx="fade">needs: secure aggregation</span>
+      <div class="ml" style="--d:.1s;width:94%"></div><div class="ml" style="--d:.25s;width:86%"></div><div class="ml" style="--d:.4s;width:90%"></div><div class="ml" style="--d:.55s;width:52%"></div>
+      <div class="edit-old">“clients share updates”</div>
+      <div class="edit-new">“clients share encrypted updates”</div>
+    </div>
+    <div class="d10h future">3 · Evaluation</div>
+    <div class="d10h future">4 · Challenges</div>
+  </div>
+
+  <div class="spine10"></div>
+  <div class="tl10 c-rose"  style="top:240px" data-step="1" data-fx="left"><div class="num">1</div><div><div class="t">Identify the information gap</div><div class="d">Methodology needs details on <b style="color:var(--rose);font-weight:500">secure aggregation</b></div></div></div>
+  <div class="tl10 c-teal"  style="top:336px" data-step="2" data-fx="left"><div class="num">2</div><div><div class="t">Search</div><div class="d mono" style="font-size:18px">“secure aggregation federated learning”</div></div></div>
+  <div class="tl10 c-teal"  style="top:432px" data-step="3" data-fx="left"><div class="num">3</div><div><div class="t">Explore relevant papers</div><div class="d">Deep Web Explorer opens pages, follows links</div></div></div>
+  <div class="tl10 c-cyan"  style="top:528px" data-step="4" data-fx="left"><div class="num">4</div><div><div class="t">Gather information</div><div class="d">Explored pages are added to the document memory</div></div></div>
+  <div class="tl10 c-amber" style="top:624px" data-step="5" data-fx="left"><div class="num">5</div><div><div class="t">Draft the methodology</div><div class="d">Written while research is still going on</div></div></div>
+  <div class="tl10 c-amber" style="top:720px" data-step="6" data-fx="left"><div class="num">6</div><div><div class="t">Check the report</div><div class="d">Inspect the outline — is it still coherent?</div></div></div>
+  <div class="tl10 c-amber" style="top:816px" data-step="7" data-fx="left"><div class="num">7</div><div><div class="t">Edit if necessary</div><div class="d">Revise wording for consistency</div></div></div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 11 · THE THREE REPORT-WRITING TOOLS   0 title · 1 draft · 2 check · 3 edit · 4 qualities
+     ===================================================================== -->
+<section class="slide s11" data-act="Act II · How It Works" data-title="The three report-writing tools">
+  <div class="kicker">Think-Search-and-Draft · tools</div>
+  <h2 class="title">Three report-writing <em>tools</em></h2>
+
+  <div class="panel amber card" style="left:120px" data-step="1">
+    <div class="lbl">Tool 1 · section writing</div>
+    <div class="nm"><svg class="ic c-amber" style="width:44px;height:44px"><use href="#i-pen"/></svg>Draft</div>
+    <div class="tokn">&lt;|begin_write_section|&gt;</div>
+    <p class="desc">Write one specific section of the report.</p>
+    <div class="mini">
+      <div class="mh"></div><div class="mlr" style="width:92%"></div><div class="mlr" style="width:80%"></div>
+      <div class="mh amberh" style="margin-top:18px"></div>
+      <div class="typ" style="width:94%;--d:.4s"></div><div class="typ" style="width:86%;--d:.6s"></div><div class="typ" style="width:90%;--d:.8s"></div><div class="typ" style="width:60%;--d:1s"></div>
+    </div>
+  </div>
+
+  <div class="panel amber card chk" style="left:700px" data-step="2">
+    <div class="lbl">Tool 2 · report checking</div>
+    <div class="nm"><svg class="ic c-amber" style="width:44px;height:44px"><use href="#i-list"/></svg>Check</div>
+    <div class="tokn">&lt;|begin_check_article|&gt;</div>
+    <p class="desc">Inspect the current report — returns only its <b style="color:var(--ink);font-weight:500">outline</b>.</p>
+    <div class="mini">
+      <div class="mh"></div><div class="mlr" style="width:52%"></div><div class="mlr" style="width:46%"></div>
+      <div class="mh"></div><div class="mlr" style="width:50%"></div><div class="mlr" style="width:40%"></div>
+      <div class="mh"></div><div class="mlr" style="width:48%"></div>
+      <div class="outline">1 Intro<br>2 Methods<br>3 Results<br><span style="color:var(--ink-3)">→ main LRM</span></div>
+    </div>
+  </div>
+
+  <div class="panel amber card edt" style="left:1280px" data-step="3">
+    <div class="lbl">Tool 3 · report editing</div>
+    <div class="nm"><svg class="ic c-amber" style="width:44px;height:44px"><use href="#i-revise"/></svg>Edit</div>
+    <div class="tokn">&lt;|begin_edit_article|&gt;</div>
+    <p class="desc">Revise existing content from an instruction.</p>
+    <div class="mini">
+      <div class="mh"></div><div class="mlr" style="width:90%"></div><div class="mlr" style="width:84%"></div>
+      <div class="eold" style="width:78%"></div><div class="enew"></div>
+      <div class="mlr" style="width:70%"></div>
+      <div class="mh" style="margin-top:18px"></div><div class="mlr" style="width:88%"></div>
+    </div>
+  </div>
+
+  <div class="qual" data-step="4">
+    <span>Together they keep the report</span>
+    <span class="q">comprehensive</span><span class="q">coherent</span><span class="q">adaptable to new findings</span>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 12 · INSIDE THE ARCHITECTURE (Fig. 3)
+     0 title · 1 main LRM · 2 arrow → explorer · 3 explorer · 4 info flows back
+     5 assistant LLM + tools · 6 document memory · 7 connections · 8 role summary
+     ===================================================================== -->
+<section class="slide s12" data-act="Act II · How It Works" data-title="Inside the architecture">
+  <div class="kicker">Architecture · Fig. 3</div>
+  <h2 class="title">Inside the <em>architecture</em></h2>
+
+  <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+    <path class="w draw" data-step="1" data-arrow d="M320 302 L320 356"/>
+    <g data-step="2" data-fx="fade">
+      <path class="w teal draw" data-arrow d="M522 420 C640 420 640 300 756 300"/>
+      <text x="556" y="318" class="wl teal">search query</text>
+    </g>
+    <g data-step="4" data-fx="fade">
+      <path class="w cyan draw" data-arrow d="M758 430 C640 430 640 520 524 520"/>
+      <path class="w cyan flow" style="opacity:.55" d="M758 430 C640 430 640 520 524 520"/>
+      <text x="566" y="560" class="wl cyan">final information</text>
+    </g>
+    <g data-step="6" data-fx="fade">
+      <path class="w teal draw" data-arrow d="M1162 300 L1376 300"/>
+      <text x="1269" y="288" text-anchor="middle" class="wl teal">every explored page</text>
+    </g>
+    <g data-step="7" data-fx="fade">
+      <path class="w amber draw" data-arrow d="M1590 382 L1590 466"/>
+      <text x="1606" y="430" class="wl amber">top-k docs</text>
+      <path class="w amber draw" style="--d:.25s" data-arrow d="M522 610 L1376 610"/>
+      <path class="w amber flow" style="opacity:.5" d="M522 610 L1376 610"/>
+      <text x="950" y="596" text-anchor="middle" class="wl amber">instruction e · write / edit</text>
+      <path class="w cyan dash draw" style="--d:.5s" data-arrow d="M1378 700 L524 700"/>
+      <text x="950" y="728" text-anchor="middle" class="wl cyan">outline (from Check)</text>
+      <path class="w amber draw" style="--d:.75s" data-arrow d="M1590 762 L1590 826"/>
+    </g>
+  </svg>
+
+  <div data-step="1" data-fx="left">
+    <div class="node" style="left:120px;top:230px;width:400px;height:72px;display:flex;align-items:center"><span class="lbl" style="margin-right:12px">Input</span><span style="font:italic 500 28px var(--f-serif)">Research question</span></div>
+    <div class="node cyan" style="left:120px;top:360px;width:400px;height:400px">
+      <div class="lbl">Orchestrator</div>
+      <div class="nm" style="font-size:44px">Main LRM</div>
+      <div class="mono" style="font-size:14px;color:var(--ink-3);margin-top:4px">QwQ-32B backbone</div>
+      <ul class="roles">
+        <li>reasons and plans</li>
+        <li>decides when to search</li>
+        <li>decides when to draft · check · edit</li>
+        <li>decides when the task is done</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="node teal" style="left:760px;top:230px;width:400px;height:240px" data-step="3" data-fx="scale">
+    <div class="lbl">Research tool</div>
+    <div class="nm">Deep Web Explorer</div>
+    <div class="chips"><span class="chip teal">search engine</span><span class="chip teal">link &amp; button clicking</span></div>
+    <p class="desc" style="font-size:17px">own reasoning chain R<sub>e</sub></p>
+  </div>
+
+  <div class="node amber" style="left:1380px;top:470px;width:420px;height:290px" data-step="5" data-fx="right">
+    <div class="lbl">Writer</div>
+    <div class="nm" style="font-size:40px">Assistant LLM</div>
+    <div class="mono" style="font-size:14px;color:var(--ink-3);margin-top:4px">Qwen2.5-Instruct</div>
+    <div class="chips"><span class="chip amber">Draft</span><span class="chip amber">Check</span><span class="chip amber">Edit</span></div>
+    <p class="desc" style="font-size:18px">detailed report manipulation</p>
+  </div>
+
+  <div class="node teal" style="left:1380px;top:230px;width:420px;height:152px;display:flex;gap:18px;align-items:center" data-step="6" data-fx="scale">
+    <svg class="ic c-teal" style="width:56px;height:56px;stroke-width:1.4"><use href="#i-db"/></svg>
+    <div><div class="lbl">Explored document memory</div><div class="nm" style="font-size:32px">M — research material</div></div>
+  </div>
+
+  <div class="node amber" style="left:1380px;top:830px;width:420px;height:104px;display:flex;gap:16px;align-items:center;--d:.9s" data-step="7" data-fx="fade">
+    <svg class="ic c-amber" style="width:44px;height:44px"><use href="#i-page"/></svg>
+    <div><div class="lbl">Output</div><div class="nm" style="font-size:30px;margin-top:4px">Report r</div></div>
+  </div>
+
+  <div class="cap12" data-step="8">
+    <div><div class="t c-cyan">Main LRM</div><div class="d">decides <b style="color:var(--ink);font-weight:500">what</b> and <b style="color:var(--ink);font-weight:500">when</b></div></div>
+    <div><div class="t c-amber">Assistant LLM</div><div class="d">handles <b style="color:var(--ink);font-weight:500">how</b> it is written</div></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 13 · HOW INFORMATION FLOWS (Eq. 1)
+     0 title · 1 question→LRM · 2 explorer→info · 3 back to LRM + loop · 4 tools→report
+     5 plain-language equation · 6 formal equation · 7 takeaway
+     ===================================================================== -->
+<section class="slide s13" data-act="Act II · How It Works" data-title="How information flows">
+  <div class="kicker">Information flow · Eq. 1</div>
+  <h2 class="title">How information <em>flows</em></h2>
+
+  <div data-step="1" data-fx="left">
+    <div class="node fn" style="left:110px"><div class="lbl">Input</div><div class="nm">Research question</div></div>
+    <div class="node fn cyan" style="left:355px"><div class="lbl">Reason</div><div class="nm">Main LRM</div></div>
+  </div>
+  <div data-step="2" data-fx="left">
+    <div class="node fn teal" style="left:600px"><div class="lbl">Explore</div><div class="nm">Deep Web Explorer</div></div>
+    <div class="node fn teal" style="left:845px;--d:.25s" data-step="2" data-fx="left"><div class="lbl">Returns</div><div class="nm">Retrieved info</div></div>
+  </div>
+  <div class="node fn cyan" style="left:1090px" data-step="3" data-fx="left"><div class="lbl">Reason again</div><div class="nm">Main LRM</div></div>
+  <div data-step="4" data-fx="left">
+    <div class="node fn amber" style="left:1335px"><div class="lbl">Write</div><div class="nm">Report tools</div></div>
+    <div class="node fn amber" style="left:1580px;--d:.25s" data-step="4" data-fx="left"><div class="lbl">Output</div><div class="nm">Final report</div></div>
+  </div>
+
+  <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+    <path class="w draw" data-step="1" data-arrow d="M322 356 L351 356"/>
+    <path class="w teal draw" data-step="2" data-arrow d="M567 356 L596 356"/>
+    <path class="w teal draw" data-step="2" style="--d:.25s" data-arrow d="M812 356 L841 356"/>
+    <path class="w cyan draw" data-step="3" data-arrow d="M1057 356 L1086 356"/>
+    <g data-step="3" data-fx="fade" style="--d:.4s">
+      <path class="w cyan dash draw" style="--d:.4s" data-arrow d="M1195 298 C1195 226 705 226 705 296"/>
+      <text x="950" y="276" text-anchor="middle" class="wl cyan" style="font-size:14px">search again whenever needed</text>
+    </g>
+    <path class="w amber draw" data-step="4" data-arrow d="M1302 356 L1331 356"/>
+    <path class="w amber draw" data-step="4" style="--d:.25s" data-arrow d="M1547 356 L1576 356"/>
+  </svg>
+
+  <div class="eqp" data-step="5" data-fx="fade">
+    <div class="concept">
+      <span class="cbox" style="border-color:var(--cyan);color:var(--cyan)">next reasoning step</span><span>depends on</span>
+      <span class="cbox">previous reasoning</span><span>+</span>
+      <span class="cbox">instruction &amp; query</span><span>+</span>
+      <span class="cbox" style="border-color:var(--teal);color:var(--teal);box-shadow:0 0 30px -8px rgba(69,201,176,.7)">tool outputs so far</span>
+    </div>
+    <div class="formal" data-step="6">P( <span class="u1">R<sub>t</sub></span> | <span class="u2">R<sub>&lt;t</sub></span>, <span class="u3">I, q</span>, <span class="u4">{O}<sub>&lt;t</sub></span> )</div>
+    <div class="formal-cap" data-step="6" style="--d:.3s">Eq. (1), reasoning part · the final output then follows from the reasoning: P(y<sub>t</sub> | y<sub>&lt;t</sub>, R, I, q)</div>
+    <div class="take13" data-step="7">What the tools return can change what the model thinks next.</div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 14 · WHY REINFORCEMENT LEARNING?
+     0 title · 1-4 failure modes · 5 Model A vs B · 6 objective
+     ===================================================================== -->
+<section class="slide s14" data-act="Act III · How It Learns" data-title="Why do we need reinforcement learning?">
+  <div class="kicker">Act III · How the model learns</div>
+  <h2 class="title">Tools are not the same as <em>skill</em></h2>
+  <p class="subtitle">Giving a model tools does not automatically make it good at using them.</p>
+
+  <div class="panel rose tile" style="left:110px" data-step="1">
+    <div class="vis">
+      <svg class="ic" style="width:46px;height:46px"><use href="#i-search"/></svg><svg class="ic" style="width:46px;height:46px"><use href="#i-search"/></svg><svg class="ic" style="width:46px;height:46px;opacity:.6"><use href="#i-search"/></svg><svg class="ic" style="width:46px;height:46px;opacity:.4"><use href="#i-search"/></svg><svg class="ic" style="width:46px;height:46px;opacity:.25"><use href="#i-search"/></svg>
+    </div>
+    <div class="nm">Unnecessary searches</div><p class="desc">Searching for what it doesn't need</p>
+  </div>
+  <div class="panel rose tile" style="left:540px" data-step="2">
+    <div class="vis">
+      <svg class="ic" style="width:60px;height:60px;stroke-width:1.3"><use href="#i-page"/></svg><svg class="ic" style="width:60px;height:60px;stroke-width:1.3;opacity:.7"><use href="#i-page"/></svg><svg class="ic" style="width:60px;height:60px;stroke-width:1.3;opacity:.45"><use href="#i-page"/></svg>
+      <span style="font:italic 500 44px var(--f-serif)">×3</span>
+    </div>
+    <div class="nm">Repeated retrieval</div><p class="desc">Fetching the same information again</p>
+  </div>
+  <div class="panel rose tile" style="left:970px" data-step="3">
+    <div class="vis" style="position:relative">
+      <svg class="ic" style="width:80px;height:80px;stroke-width:1.1;color:var(--ink-3)"><use href="#i-page"/></svg>
+      <svg class="ic fill" style="width:40px;height:40px;margin:30px 0 0 -40px;color:var(--ink)"><use href="#i-cursor"/></svg>
+      <span class="chip rose" style="margin-left:14px">off-topic</span>
+    </div>
+    <div class="nm">Irrelevant clicks</div><p class="desc">Opening pages that don't help</p>
+  </div>
+  <div class="panel rose tile" style="left:1400px" data-step="4">
+    <div class="vis" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:7px">
+      <i style="display:block;height:6px;width:330px;border-radius:3px;background:rgba(255,125,142,.7)"></i><i style="display:block;height:6px;width:300px;border-radius:3px;background:rgba(255,125,142,.6)"></i><i style="display:block;height:6px;width:340px;border-radius:3px;background:rgba(255,125,142,.5)"></i><i style="display:block;height:6px;width:280px;border-radius:3px;background:rgba(255,125,142,.4)"></i><i style="display:block;height:6px;width:320px;border-radius:3px;background:rgba(255,125,142,.3)"></i><i style="display:block;height:6px;width:250px;border-radius:3px;background:rgba(255,125,142,.2)"></i>
+    </div>
+    <div class="nm">Over-long reasoning</div><p class="desc">Far more thinking than needed</p>
+  </div>
+
+  <div data-step="5" data-fx="fade">
+    <div class="lbl" style="position:absolute;left:110px;top:640px">Illustrative example · same question, same correct answer</div>
+    <div class="trj" style="top:672px">
+      <div class="who">Model A</div>
+      <div class="dots"><i></i><i class="bad"></i><i></i><i class="bad"></i><i class="bad"></i><i></i><i class="bad"></i><i></i><i class="bad"></i><i></i><i class="bad"></i><i></i><span class="line"></span></div>
+      <div class="res"><span class="mono" style="color:var(--ink-3)">12 searches</span><svg class="ic"><use href="#i-ok"/></svg>correct</div>
+    </div>
+    <div class="trj" style="top:770px">
+      <div class="who c-cyan">Model B</div>
+      <div class="dots"><i></i><i></i><i></i><i></i><i></i><span class="line"></span></div>
+      <div class="res"><span class="mono" style="color:var(--ink-3)">5 targeted searches</span><svg class="ic"><use href="#i-ok"/></svg>correct</div>
+    </div>
+  </div>
+
+  <div class="goal14" data-step="6"><b>Goal</b><span>Improve research tool utilization — when to search, what to open, when to stop.</span></div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 15 · PREFERENCE DATA + DPO
+     0 title · 1 sampled trajectories · 2 correctness · 3 tool efficiency · 4 conciseness · 5 → DPO
+     ===================================================================== -->
+<section class="slide s15" data-act="Act III · How It Learns" data-title="Iterative online DPO — preference pairs">
+  <div class="kicker">Contribution 03</div>
+  <h2 class="title">Learning from <em>preferences</em></h2>
+  <p class="subtitle">Iterative online Direct Preference Optimization (DPO) — no separate reward model.</p>
+
+  <div class="node violet" style="left:110px;top:470px;width:180px;height:110px;display:flex;flex-direction:column;justify-content:center;text-align:center"><div class="lbl">Same query</div><div class="nm" style="font-size:44px;margin:4px 0 0">q</div></div>
+
+  <svg class="wires tr15" viewBox="0 0 1920 1080" aria-hidden="true">
+    <g data-step="1" data-fx="fade">
+      <text x="340" y="292" class="wl violet">n sampled trajectories</text>
+      <path class="w violet thin draw" d="M292 500 C320 500 316 340 344 340"/>
+      <path class="w violet thin draw" style="--d:.15s" d="M292 525 L344 525"/>
+      <path class="w violet thin draw" style="--d:.3s" d="M292 550 C320 550 316 710 344 710"/>
+      <!-- T1: wrong -->
+      <path class="w thin" d="M350 340 L760 340"/>
+      <g fill="#0E1733" stroke="#45C9B0" stroke-width="2"><circle cx="420" cy="340" r="9"/><circle cx="530" cy="340" r="9"/><circle cx="640" cy="340" r="9"/></g>
+      <text x="780" y="346" style="fill:#FF7D8E">✗ wrong answer</text>
+      <!-- T2: correct, 4 calls -->
+      <path class="w thin" d="M350 525 L760 525"/>
+      <g fill="#0E1733" stroke="#45C9B0" stroke-width="2"><circle cx="410" cy="525" r="9"/><circle cx="500" cy="525" r="9"/><circle cx="590" cy="525" r="9"/><circle cx="680" cy="525" r="9"/></g>
+      <text x="780" y="531" style="fill:#45C9B0">✓ 4 tool calls</text>
+      <!-- T3: correct, 7 calls -->
+      <path class="w thin" d="M350 710 L760 710"/>
+      <g fill="#0E1733" stroke="#45C9B0" stroke-width="2"><circle cx="395" cy="710" r="9"/><circle cx="450" cy="710" r="9"/><circle cx="505" cy="710" r="9"/><circle cx="560" cy="710" r="9"/><circle cx="615" cy="710" r="9"/><circle cx="670" cy="710" r="9"/><circle cx="725" cy="710" r="9"/></g>
+      <text x="780" y="716" style="fill:#45C9B0">✓ 7 tool calls</text>
+    </g>
+    <!-- verdict marks driven by reveal state -->
+    <g class="t1x"><path class="w rose" d="M350 340 L760 340" style="stroke-width:3;opacity:.7"/><text x="350" y="376" class="wl rose">dispreferred (R<tspan baseline-shift="sub" font-size="11">l</tspan>) · rule 1</text></g>
+    <g class="rw"><text x="350" y="561" class="wl cyan">preferred (R<tspan baseline-shift="sub" font-size="11">w</tspan>) · rule 2</text><text x="350" y="746" class="wl rose">dispreferred (R<tspan baseline-shift="sub" font-size="11">l</tspan>)</text></g>
+  </svg>
+
+  <div class="panel violet crit" style="top:262px" data-step="2" data-fx="right">
+    <span class="prio">highest priority</span>
+    <div><div class="lbl">Rule 1</div><div class="nm">Correctness / report quality</div><p class="desc">Correct answer — or better report — always wins.</p></div>
+    <div class="mp"><div class="row w"><svg class="ic" style="width:20px;height:20px"><use href="#i-ok"/></svg>correct</div><div class="row l"><svg class="ic" style="width:20px;height:20px"><use href="#i-x"/></svg>wrong</div></div>
+  </div>
+  <div class="panel violet crit" style="top:456px" data-step="3" data-fx="right">
+    <div><div class="lbl">Rule 2 · if both correct</div><div class="nm">Tool efficiency</div><p class="desc">Fewer total tool calls is preferred.</p></div>
+    <div class="mp"><div class="row w"><i></i><i></i><i></i></div><div class="row l"><i style="background:var(--rose)"></i><i style="background:var(--rose)"></i><i style="background:var(--rose)"></i><i style="background:var(--rose)"></i><i style="background:var(--rose)"></i></div></div>
+  </div>
+  <div class="panel violet crit" style="top:650px" data-step="4" data-fx="right">
+    <div><div class="lbl">Rule 3 · if same tool calls</div><div class="nm">Thinking conciseness</div><p class="desc">Shorter reasoning wins — if length ratio &gt; γ (γ &gt; 1).</p></div>
+    <div class="mp"><div class="row w"><span class="bar" style="width:80px;background:var(--teal)"></span></div><div class="row l"><span class="bar" style="width:190px;background:var(--rose)"></span></div></div>
+  </div>
+
+  <div class="flow15" data-step="5">
+    <div class="node violet"><div class="lbl">Preference set D</div><div class="nm">(I, q, R<sub>w</sub>, R<sub>l</sub>) pairs</div></div>
+    <div class="arr">→</div>
+    <div class="node violet"><div class="lbl">Train</div><div class="nm">DPO: ↑ R<sub>w</sub>, ↓ R<sub>l</sub></div></div>
+    <div class="arr">→</div>
+    <div class="node cyan"><div class="lbl">Result</div><div class="nm">Updated model π<sub>θ</sub></div></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 16 · THE ITERATIVE LEARNING LOOP
+     0 title · 1 train · 2 sample · 3 compare · 4 update · 5 repeat · 6 online/on-policy · 7 DPO loss
+     ===================================================================== -->
+<section class="slide s16" data-act="Act III · How It Learns" data-title="The iterative learning loop">
+  <div class="kicker">Contribution 03 · iterative online DPO</div>
+  <h2 class="title">The <em>iterative</em> learning loop</h2>
+
+  <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+    <circle cx="620" cy="600" r="250" fill="none" stroke="rgba(172,158,255,.12)" stroke-width="1.5" stroke-dasharray="4 8"/>
+    <path class="w violet draw" data-step="2" data-arrow d="M812 439 A250 250 0 0 1 861 535"/>
+    <path class="w violet draw" data-step="3" data-arrow d="M861 665 A250 250 0 0 1 812 761"/>
+    <path class="w violet draw" data-step="4" data-arrow d="M428 761 A250 250 0 0 1 379 665"/>
+    <path class="w violet draw" data-step="5" data-arrow d="M379 535 A250 250 0 0 1 428 439"/>
+    <g data-step="5" data-fx="fade" style="--d:.6s">
+      <g style="transform-box:view-box;transform-origin:620px 600px;animation:spin 9s linear infinite"><circle cx="620" cy="350" r="7" fill="#AC9EFF"/></g>
+    </g>
+  </svg>
+
+  <div class="node violet ln16" style="left:470px;top:294px" data-step="1" data-fx="scale"><div class="lbl">1 · Train</div><div class="nm">Train π<sub>θ</sub> on D</div><p class="desc">DPO loss (Eq. 6)</p></div>
+  <div class="node violet ln16" style="left:720px;top:544px;--d:.5s" data-step="2" data-fx="scale"><div class="lbl">2 · Sample</div><div class="nm">New trajectories</div><p class="desc">from the updated π<sub>θ</sub></p></div>
+  <div class="node violet ln16" style="left:470px;top:794px;--d:.5s" data-step="3" data-fx="scale"><div class="lbl">3 · Compare</div><div class="nm">Apply rules 1–3</div><p class="desc">→ new preference set D′</p></div>
+  <div class="node violet ln16" style="left:220px;top:544px;--d:.5s" data-step="4" data-fx="scale"><div class="lbl">4 · Update</div><div class="nm">D ← D′</div><p class="desc">π<sub>ref</sub> ← π<sub>θ</sub></p></div>
+  <div class="ctr16" data-step="5" data-fx="fade" style="--d:.6s"><div class="nm">repeat</div><div class="mono" style="font-size:14px;color:var(--ink-3);margin-top:8px;line-height:1.5">2 iterations<br>in the paper</div></div>
+
+  <div class="panel violet side" style="top:262px" data-step="6" data-fx="right">
+    <div class="lbl">Why “online” and “on-policy”?</div>
+    <div class="nm" style="font-size:34px">Learns from its own latest behaviour</div>
+    <p class="desc">Each round, new preference pairs come from trajectories of the <b style="color:var(--ink);font-weight:500">current</b> model — not from one fixed, pre-collected dataset (offline DPO).</p>
+  </div>
+  <div class="panel side" style="top:560px;height:270px" data-step="7" data-fx="right">
+    <div class="lbl">DPO objective · Eq. 6 (conditioning on I, q omitted)</div>
+    <div class="eq16">L = −E [ log σ( β log <span class="frac"><span>π<sub>θ</sub>(R<sub>w</sub>)</span><span>π<sub>ref</sub>(R<sub>w</sub>)</span></span> − β log <span class="frac"><span>π<sub>θ</sub>(R<sub>l</sub>)</span><span>π<sub>ref</sub>(R<sub>l</sub>)</span></span> ) ]</div>
+    <div class="chips" style="justify-content:center;margin-top:22px"><span class="chip cyan">↑ raise preferred</span><span class="chip rose">↓ lower dispreferred</span><span class="chip violet">β: stay near reference</span></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 17 · HOW WAS IT EVALUATED?
+     0 title · 1 GPQA · 2 GAIA · 3 WebWalkerQA · 4 HLE · 5 Glaive · 6 baselines
+     ===================================================================== -->
+<section class="slide s17" data-act="Act IV · Evidence" data-title="How was WebThinker evaluated?">
+  <div class="kicker">Act IV · Experiments and evidence</div>
+  <h2 class="title">How was WebThinker <em>evaluated</em>?</h2>
+
+  <div class="lbl grph" style="left:110px" data-step="1" data-fx="fade"><span class="c-cyan">Complex reasoning</span> · Pass@1 · judged by Qwen2.5-72B-Instruct</div>
+  <div class="node ds cyan" style="left:110px;top:282px" data-step="1"><span class="n">198 Qs</span><div class="lbl">Science QA</div><div class="nm">GPQA</div><p class="desc">PhD-level, “Google-proof” questions in physics, chemistry, biology</p></div>
+  <div class="node ds cyan" style="left:670px;top:282px" data-step="2"><span class="n">103 Qs · text-only</span><div class="lbl">General AI assistant</div><div class="nm">GAIA</div><p class="desc">Multi-step tasks: retrieval, browsing, combining sources</p></div>
+  <div class="node ds teal" style="left:110px;top:548px" data-step="3"><span class="n">680 Qs</span><div class="lbl">Web navigation</div><div class="nm">WebWalkerQA</div><p class="desc">Answers hidden deep inside websites — must click to find them</p></div>
+  <div class="node ds rose" style="left:670px;top:548px" data-step="4"><span class="n">500 sampled</span><div class="lbl">Extremely hard</div><div class="nm">Humanity's Last Exam</div><p class="desc">Frontier questions across maths, science, humanities…</p></div>
+
+  <div data-step="5" data-fx="right">
+    <div class="lbl grph" style="left:1260px"><span class="c-amber">Scientific report generation</span></div>
+    <div class="node amber" style="left:1260px;top:282px;width:550px;height:502px;padding:26px 30px">
+      <span class="mono" style="position:absolute;right:24px;top:24px;font-size:14px;color:var(--ink-3)">30 test Qs</span>
+      <div class="lbl">Open-ended research questions</div>
+      <div class="nm" style="font-size:52px">Glaive</div>
+      <p class="desc">Write a full report — not a single answer.</p>
+      <div class="lbl" style="margin-top:26px">Scored on</div>
+      <div class="chips"><span class="chip amber">Completeness</span><span class="chip amber">Thoroughness</span><span class="chip amber">Factuality</span><span class="chip amber">Coherence</span></div>
+      <div class="lbl" style="margin-top:26px">Judges (scores averaged)</div>
+      <p class="desc" style="font-size:19px">DeepSeek-R1-671B &amp; GPT-4o · listwise, randomised order</p>
+    </div>
+  </div>
+
+  <div class="bl17" data-step="6">
+    <div class="b"><div class="t">Direct reasoning</div><div class="d">Internal knowledge only — QwQ-32B, DeepSeek-R1, GPT-4o, o1, o3-mini</div></div>
+    <div class="b"><div class="t">RAG workflows</div><div class="d">Standard RAG · with query planning · iterative RAG</div></div>
+    <div class="b"><div class="t">Autonomous search</div><div class="d">Search-o1 · OpenAI / Grok3 / Gemini deep research · backbone: QwQ-32B</div></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 18 · MAIN RESULTS (Fig. 1, Tables 1–2, Fig. 4)
+     0 empty axes · 1 GPQA · 2 GAIA · 3 WebWalker · 4 HLE · 5 PS insights
+     6 completeness+thoroughness · 7 factuality+coherence · 8 report insight
+     ===================================================================== -->
+<section class="slide s18" data-act="Act IV · Evidence" data-title="Main experimental results">
+  <div class="kicker">Results · Fig. 1 · Tables 1–2 · Fig. 4</div>
+  <h2 class="title">Does it <em>work</em>?</h2>
+
+  <!-- problem-solving chart -->
+  <div class="chart" style="left:100px;top:226px;width:930px;height:594px">
+    <div class="head18"><div class="nm">Complex problem-solving</div><span class="lbl">Pass@1 (%)</span></div>
+    <div class="legend"><span><i class="k0"></i>QwQ-32B</span><span><i class="k1"></i>RAG-QwQ-32B</span><span><i class="k2"></i>Search-o1-32B</span><span><i class="k3"></i>WebThinker-32B-RL</span></div>
+    <div class="plot" style="--max:80">
+      <div class="gline" style="bottom:0"><b>0</b></div><div class="gline" style="bottom:25%"><b>20</b></div><div class="gline" style="bottom:50%"><b>40</b></div><div class="gline" style="bottom:75%"><b>60</b></div><div class="gline" style="bottom:100%"><b>80</b></div>
+      <div class="groups">
+        <div class="grp"><div class="bars" data-step="1"><div class="bar k0" style="--v:64.1"><span data-count="64.1">64.1</span></div><div class="bar k1" style="--v:64.6;--d:.08s"><span data-count="64.6">64.6</span></div><div class="bar k2" style="--v:67.2;--d:.16s"><span data-count="67.2">67.2</span></div><div class="bar k3" style="--v:70.7;--d:.24s"><span data-count="70.7">70.7</span></div></div><div class="gl">GPQA</div></div>
+        <div class="grp"><div class="bars" data-step="2"><div class="bar k0" style="--v:22.3"><span data-count="22.3">22.3</span></div><div class="bar k1" style="--v:32.0;--d:.08s"><span data-count="32.0">32.0</span></div><div class="bar k2" style="--v:39.8;--d:.16s"><span data-count="39.8">39.8</span></div><div class="bar k3" style="--v:48.5;--d:.24s"><span data-count="48.5">48.5</span></div></div><div class="gl">GAIA</div></div>
+        <div class="grp"><div class="bars" data-step="3"><div class="bar k0" style="--v:4.3"><span data-count="4.3">4.3</span></div><div class="bar k1" style="--v:31.2;--d:.08s"><span data-count="31.2">31.2</span></div><div class="bar k2" style="--v:34.1;--d:.16s"><span data-count="34.1">34.1</span></div><div class="bar k3" style="--v:46.5;--d:.24s"><span data-count="46.5">46.5</span></div></div><div class="gl">WebWalkerQA</div></div>
+        <div class="grp"><div class="bars" data-step="4"><div class="bar k0" style="--v:9.6"><span data-count="9.6">9.6</span></div><div class="bar k1" style="--v:7.2;--d:.08s"><span data-count="7.2">7.2</span></div><div class="bar k2" style="--v:10.8;--d:.16s"><span data-count="10.8" data-suffix="*">10.8*</span></div><div class="bar k3" style="--v:15.8;--d:.24s"><span data-count="15.8">15.8</span></div></div><div class="gl">HLE</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- report-generation chart -->
+  <div class="chart rep" style="left:1110px;top:226px;width:710px;height:594px">
+    <div class="head18"><div class="nm">Report generation</div><span class="lbl">score 0–10</span></div>
+    <div class="legend"><span><i class="k0"></i>RAG-Qwen2.5-72B</span><span><i class="k1"></i>Grok3 DeeperSearch</span><span><i class="k2"></i>Gemini2.0 Deep Research</span><span><i class="k3"></i>WebThinker</span></div>
+    <div class="plot" style="--max:10">
+      <div class="gline" style="bottom:0"><b>0</b></div><div class="gline" style="bottom:20%"><b>2</b></div><div class="gline" style="bottom:40%"><b>4</b></div><div class="gline" style="bottom:60%"><b>6</b></div><div class="gline" style="bottom:80%"><b>8</b></div><div class="gline" style="bottom:100%"><b>10</b></div>
+      <div class="groups">
+        <div class="grp"><div class="bars" data-step="6"><div class="bar k0" style="--v:5.7"><span data-count="5.7">5.7</span></div><div class="bar k1" style="--v:6.4;--d:.08s"><span data-count="6.4">6.4</span></div><div class="bar k2" style="--v:8.1;--d:.16s"><span data-count="8.1">8.1</span></div><div class="bar k3" style="--v:8.3;--d:.24s"><span data-count="8.3">8.3</span></div></div><div class="gl">Complete.</div></div>
+        <div class="grp"><div class="bars" data-step="6" style="--d:.3s"><div class="bar k0" style="--v:5.3;--d:.3s"><span data-count="5.3">5.3</span></div><div class="bar k1" style="--v:6.1;--d:.38s"><span data-count="6.1">6.1</span></div><div class="bar k2" style="--v:8.0;--d:.46s"><span data-count="8.0">8.0</span></div><div class="bar k3" style="--v:8.4;--d:.54s"><span data-count="8.4">8.4</span></div></div><div class="gl">Thorough.</div></div>
+        <div class="grp"><div class="bars" data-step="7"><div class="bar k0" style="--v:6.4"><span data-count="6.4">6.4</span></div><div class="bar k1" style="--v:7.0;--d:.08s"><span data-count="7.0">7.0</span></div><div class="bar k2" style="--v:7.7;--d:.16s"><span data-count="7.7">7.7</span></div><div class="bar k3" style="--v:7.7;--d:.24s"><span data-count="7.7">7.7</span></div></div><div class="gl">Factuality</div></div>
+        <div class="grp"><div class="bars" data-step="7" style="--d:.3s"><div class="bar k0" style="--v:6.3;--d:.3s"><span data-count="6.3">6.3</span></div><div class="bar k1" style="--v:6.5;--d:.38s"><span data-count="6.5">6.5</span></div><div class="bar k2" style="--v:7.7;--d:.46s"><span data-count="7.7">7.7</span></div><div class="bar k3" style="--v:7.9;--d:.54s"><span data-count="7.9">7.9</span></div></div><div class="gl">Coherence</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ins" style="left:100px;width:500px" data-step="5"><b>4.3 → 46.5</b><span>WebWalkerQA:<br>QwQ direct → WebThinker</span></div>
+  <div class="ins" style="left:620px;width:410px;--d:.2s" data-step="5"><b>15.8</b><span>on HLE — above<br>o3-mini (High) at 14.0</span></div>
+  <div class="ins" style="left:1110px;width:710px;border-color:rgba(242,196,109,.5);background:rgba(242,196,109,.06)" data-step="8"><b style="color:var(--amber)">8.1 vs 7.9</b><span>best average, small margin over Gemini DR ·<br>factuality tied at 7.7</span></div>
+
+  <div class="fnote" data-step="1" data-fx="fade">* Search-o1 HLE = 10.8 in Table 2 (Fig. 1 bar label shows 11.6). Proprietary OpenAI Deep Research reports higher scores (GAIA 67.4, HLE 26.6). Report scores: WebThinker-32B-RL, avg. of DeepSeek-R1 &amp; GPT-4o judges.</div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 19 · ABLATION STUDY (Table 3)
+     0 full model · 1 RL vs no training · 2 w/o Deep Web Explorer · 3 w/o link clicking
+     4 w/o auto drafting · 5 w/o check & edit · 6 takeaway
+     ===================================================================== -->
+<section class="slide s19" data-act="Act IV · Evidence" data-title="Ablation — which components matter?">
+  <div class="kicker">Ablation · Table 3</div>
+  <h2 class="title">Which components <em>matter</em>?</h2>
+
+  <div class="abp" style="left:110px">
+    <div class="full"><span class="big">45.4</span><span class="t">Full model · avg. Pass@1 over GPQA, GAIA, WebWalkerQA, HLE<br><span class="lbl">bar = drop when removed</span></span></div>
+    <div class="arow" style="top:112px" data-step="1"><div class="an">w/ offline DPO<small>instead of iterative online</small></div><div class="av">45.4 → <b data-count="43.2">43.2</b></div><div class="abar" style="--w:calc(2.2 / 9)"><i></i><em>−2.2</em></div></div>
+    <div class="arow" style="top:208px;--d:.15s" data-step="1"><div class="an">w/o training<small>base framework only</small></div><div class="av">45.4 → <b data-count="42.1">42.1</b></div><div class="abar" style="--w:calc(3.3 / 9)"><i></i><em>−3.3</em></div></div>
+    <div class="arow" style="top:304px" data-step="2"><div class="an">w/o Deep Web Explorer</div><div class="av">45.4 → <b data-count="38.3">38.3</b></div><div class="abar" style="--w:calc(7.1 / 9)"><i></i><em>−7.1</em></div></div>
+    <div class="arow" style="top:400px" data-step="3"><div class="an">w/o link clicking<small>search only, no navigation</small></div><div class="av">45.4 → <b data-count="42.6">42.6</b></div><div class="abar" style="--w:calc(2.8 / 9)"><i></i><em>−2.8</em></div></div>
+  </div>
+
+  <div class="abp" style="left:980px">
+    <div class="full"><span class="big" style="color:var(--amber)">8.1</span><span class="t">Full model · avg. report score (Glaive, 0–10)<br><span class="lbl">bar = drop when removed</span></span></div>
+    <div class="arow" style="top:112px" data-step="1"><div class="an">w/o training<small>base framework only</small></div><div class="av">8.1 → <b data-count="8.0">8.0</b></div><div class="abar" style="--w:calc(0.1 / 2)"><i></i><em>−0.1</em></div></div>
+    <div class="arow" style="top:208px" data-step="2"><div class="an">w/o Deep Web Explorer</div><div class="av">8.1 → <b data-count="7.7">7.7</b></div><div class="abar" style="--w:calc(0.4 / 2)"><i></i><em>−0.4</em></div></div>
+    <div class="arow" style="top:304px" data-step="4"><div class="an">w/o autonomous drafting<small>no writing during research</small></div><div class="av">8.1 → <b data-count="6.6">6.6</b></div><div class="abar" style="--w:calc(1.5 / 2)"><i></i><em>−1.5</em></div></div>
+    <div class="arow" style="top:400px" data-step="5"><div class="an">w/o check &amp; edit<small>coherence 7.9 → 6.9</small></div><div class="av">8.1 → <b data-count="7.7">7.7</b></div><div class="abar" style="--w:calc(0.4 / 2)"><i></i><em>−0.4</em></div></div>
+  </div>
+
+  <div class="take19" data-step="6"><span>Most important component depends on the task:</span><b class="c-teal">problem-solving → Deep Web Explorer</b><b class="c-amber">reports → autonomous drafting</b></div>
+  <div class="fnote" style="top:900px" data-step="1" data-fx="fade">Values from Table 3. The paper's text quotes 44.9 for the RL average; Table 3 lists 45.4. Bars use separate scales per panel.</div>
+</section>
+
+<!-- =====================================================================
+     SLIDE 20 · LIMITATIONS, CONCLUSION, TAKEAWAY
+     0 title · 1-3 limitations → future directions · 4 caution · 5 final message
+     ===================================================================== -->
+<section class="slide s20" data-act="Conclusion" data-title="Limitations and takeaway">
+  <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+    <g data-step="5" data-fx="fade">
+      <circle cx="960" cy="540" r="420" class="ring"/>
+      <circle cx="960" cy="540" r="250" fill="url(#g-core)" class="core-glow" style="opacity:.5"/>
+    </g>
+  </svg>
+  <div class="kicker" data-out="5">Conclusion</div>
+  <h2 class="title" data-out="5">Limits — and what we <em>learned</em></h2>
+
+  <div class="colh20" style="left:120px" data-step="1" data-fx="fade" data-out="5">Limitation · stated in the paper</div>
+  <div class="colh20" style="left:870px" data-step="1" data-fx="fade" data-out="5">Future direction · authors</div>
+  <div class="lim" style="top:290px" data-step="1" data-out="5"><div class="ico"><svg class="ic" style="width:34px;height:34px"><use href="#i-media"/></svg></div><div><div class="nm">No multimodal processing</div><p class="desc">Cannot read images or videos</p></div><div class="arr">→</div><div class="fut"><div class="lbl">direction</div><div>Multimodal deep research</div></div></div>
+  <div class="lim" style="top:450px" data-step="2" data-out="5"><div class="ico"><svg class="ic" style="width:34px;height:34px"><use href="#i-tool"/></svg></div><div><div class="nm">Limited set of tools</div><p class="desc">Search, click, draft, check, edit — no code, experiments…</p></div><div class="arr">→</div><div class="fut"><div class="lbl">direction</div><div>Tool scalability &amp; generalization</div></div></div>
+  <div class="lim" style="top:610px" data-step="3" data-out="5"><div class="ico"><svg class="ic" style="width:34px;height:34px"><use href="#i-gui"/></svg></div><div><div class="nm">No GUI-based web exploration</div><p class="desc">Links &amp; buttons via a crawler, not full interfaces</p></div><div class="arr">→</div><div class="fut"><div class="lbl">direction</div><div>GUI-based web exploration</div></div></div>
+
+  <div class="panel rose" style="left:1270px;top:290px;width:540px;height:400px" data-step="4" data-fx="right" data-out="5">
+    <svg class="ic c-rose" style="width:44px;height:44px"><use href="#i-warn"/></svg>
+    <div class="lbl" style="margin-top:16px">Broader impact</div>
+    <div class="nm" style="font-size:40px">No guarantee of truth</div>
+    <p class="desc">It can still retrieve unreliable sources, misread them, or make unsupported claims.</p>
+    <p class="desc" style="color:var(--ink)">Human verification remains essential.</p>
+  </div>
+
+  <div class="quote" data-step="5" data-fx="blur" style="--d:.5s">“WebThinker moves reasoning models beyond answering with what they know — toward autonomously <em>researching, exploring, and writing</em> with what they discover.”</div>
+  <div class="recap20" data-step="5" style="--d:1.1s"><span class="chip teal">Deep Web Explorer</span><span class="chip amber">Think-Search-and-Draft</span><span class="chip violet">Iterative online DPO</span></div>
+  <div class="thanks" data-step="5" data-fx="fade" style="--d:1.5s">Thank you · <b>Questions?</b></div>
+</section>
+
+</main>
+</div>
+
+<!-- ===================== PRESENTER CHROME (outside the 16:9 stage) ===================== -->
+<nav class="deck-controls" id="controls" aria-label="Presentation controls">
+  <button id="btnPrev" class="big" tabindex="-1" aria-label="Previous (Left arrow)">‹</button>
+  <div class="ctr" aria-live="polite"><b id="slideNum">01</b> / <span id="slideTot">20</span></div>
+  <div class="dots" id="stepDots" aria-hidden="true"></div>
+  <button id="btnNext" class="big" tabindex="-1" aria-label="Next (Right arrow / Space)">›</button>
+  <span class="sepv"></span>
+  <button id="btnNotes" tabindex="-1" title="Presenter notes (N)">Notes</button>
+  <button id="btnPresenter" tabindex="-1" title="Presenter window for a second screen (P)">Presenter</button>
+  <button id="btnFS" tabindex="-1" title="Fullscreen (F)">⤢</button>
+  <button id="btnHelp" tabindex="-1" title="Keyboard shortcuts (?)">?</button>
+</nav>
+<aside id="notesPanel" aria-label="Presenter notes" aria-hidden="true"></aside>
+<div class="help" id="help" role="dialog" aria-label="Keyboard shortcuts">
+  <div class="card">
+    <h4>Controls</h4>
+    <div><kbd>→</kbd><kbd>Space</kbd> next reveal / next slide</div>
+    <div><kbd>←</kbd><kbd>⌫</kbd> previous reveal / previous slide</div>
+    <div><kbd>Click</kbd> on the slide · next</div>
+    <div><kbd>N</kbd> presenter notes panel</div>
+    <div><kbd>P</kbd> presenter window (second screen)</div>
+    <div><kbd>F</kbd> fullscreen</div>
+    <div><kbd>7</kbd><kbd>Enter</kbd> jump to slide 7</div>
+    <div><kbd>Home</kbd> first slide · <kbd>End</kbd> last slide</div>
+    <div><kbd>R</kbd> reset all reveals and restart</div>
+    <div><kbd>Esc</kbd> close this panel</div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+/* =====================================================================
+   PRESENTER NOTES
+   One entry per slide. `steps[k]` is spoken at reveal state k
+   (state 0 = what is visible when the slide opens). The controller
+   verifies at load time that steps.length === number of reveal states.
+   ===================================================================== */
+const NOTES = [
+/* 01 */ { steps: [
+  "VISUAL: only the title. SAY: “Today I'm presenting WebThinker, a NeurIPS 2025 paper.” Let the name land.",
+  "Subtitle. Two terms to define: Large Reasoning Models (LRMs) — models like OpenAI-o1 and DeepSeek-R1 that think in long step-by-step chains; Deep Research capability — searching, exploring and synthesising web information into answers and reports.",
+  "Authors: Xiaoxi Li et al. — Renmin University of China, BAAI and Huawei Poisson Lab. NeurIPS 2025, arXiv 2504.21776. Code is open-source (RUC-NLPIR/WebThinker).",
+  "The network builds: a reasoning core reaching out to papers, datasets and pages. SAY: “This image is the whole talk — a reasoning model that reaches out to the web while it thinks.”"],
+  point: "WebThinker = a reasoning model that can research the web and write reports during its reasoning.",
+  bridge: "But why does a strong reasoning model need this? Let's start with a question." },
+
+/* 02 */ { steps: [
+  "VISUAL: only the question. Ask it to the audience and pause. Reasoning models are very good at thinking step by step — but can they do research: find new information, check it, combine it?",
+  "Left card — strong reasoning. LRMs such as o1 and DeepSeek-R1 show long-horizon reasoning: solving a problem through many consecutive reasoning steps instead of producing an immediate answer.",
+  "Right card — static internal knowledge. Everything the model knows was stored in its parameters during training. It cannot automatically know developments that happened after training.",
+  "The gap appears. SAY: “Excellent reasoning cannot fix missing information. When the needed fact isn't in the parameters, the model is stuck — that is the knowledge gap.”"],
+  point: "Improving reasoning ≠ improving knowledge access. Reasoning processes and connects available information; knowledge access obtains information that is not already inside the model. WebThinker targets the second.",
+  bridge: "Let's look at exactly what happens when a reasoning chain hits that gap." },
+
+/* 03 */ { steps: [
+  "Title only: where pure reasoning runs out.",
+  "The circle is the model's internal knowledge; the cyan chain is its reasoning. Inside the circle each step builds well on the previous one.",
+  "The chain reaches the boundary. The next step needs a fact outside the circle — the model can only guess or stop; it cannot proceed confidently. Paper: reliance on static internal knowledge limits performance on complex, knowledge-intensive tasks.",
+  "Term 1 — knowledge-intensive tasks: tasks requiring substantial external information, factual evidence and knowledge from different sources (e.g. GAIA, WebWalkerQA).",
+  "Term 2 — synthesis of diverse web information: synthesis is not simply collecting information; it means combining information from different sources into a meaningful conclusion — exactly what a research report requires."],
+  point: "LRMs reason well but know only what they learned; deep research needs retrieval AND synthesis.",
+  bridge: "The obvious fix is retrieval — RAG. So why isn't RAG enough?" },
+
+/* 04 */ { steps: [
+  "Title. This slide follows the paper's Figure 2, comparing three paradigms. Note: RAG = Retrieval-Augmented Generation — retrieve relevant documents, then generate with them.",
+  "(a) Standard RAG: the question goes to search once, results go to a traditional LLM, it answers. Simple, but the search is shallow — one retrieval, no follow-up.",
+  "(b) Advanced RAG with a predefined workflow: a planner decomposes the question, several searches run, results are merged, the LLM answers, and if needed another RAG iteration runs. More sophisticated — but the workflow is already defined; the model has limited freedom.",
+  "The two problems the authors identify: ① limited deep exploration — relevant documents are retrieved but pages linked from them are never explored; ② limited interaction between the LRM and the search engine — the model has no real autonomy to decide when and how to search further.",
+  "(c) WebThinker: the reasoning model thinks, invokes the Deep Web Explorer, receives information, continues thinking, may call tools again, then answers. The crucial difference: tool invocation happens inside the model's continuous reasoning process."],
+  point: "RAG retrieves on a fixed schedule; WebThinker lets the reasoning model decide when to search and how deep to go.",
+  bridge: "So what exactly does WebThinker add to a reasoning model?" },
+
+/* 05 */ { steps: [
+  "Title + subtitle. Emphasise: WebThinker does NOT propose a new foundation-model architecture.",
+  "Start from an existing large reasoning model — QwQ-32B in the main experiments; the paper also adapts DeepSeek-R1-based models (7B / 14B / 32B).",
+  "Equip it with research tools: the Deep Web Explorer for searching and navigating, plus report tools to draft, check and edit.",
+  "Train it to use them well: RL-based training via iterative online DPO. Tools alone are not enough — Act III.",
+  "The result is a deep research agent — WebThinker — that searches, explores and writes during its reasoning.",
+  "Roadmap: the three technical contributions we'll follow — ① Deep Web Explorer, ② Autonomous Think-Search-and-Draft, ③ RL-based training with iterative online DPO."],
+  point: "A framework that equips existing LRMs with research capability and trains them to use it effectively.",
+  bridge: "WebThinker can work in two different ways — its two operating modes." },
+
+/* 06 */ { steps: [
+  "Title. Based on the paper's Figure 3.",
+  "A research question goes to WebThinker — the main LRM. Shared starting point of both modes.",
+  "Mode ① Problem-Solving: the model reasons (r); at a knowledge gap it calls search (S), handled by the Deep Web Explorer; returned information (I) comes back; reasoning continues until the final answer (A). Used for GPQA, GAIA, WebWalkerQA, HLE.",
+  "Mode ② Report Generation: same reasoning and searching, plus writing tools — W writes a section, C checks the current report, E edits it. Output is a full research report (evaluated on Glaive). Per the appendix, this mode also receives a research plan, potentially generated by an assistant LLM.",
+  "Both modes share the Deep Web Explorer — the information-gathering engine. Report mode adds the writing tools on top."],
+  point: "Problem-Solving Mode → answers; Report Generation Mode → reports, by interleaving reasoning, searching and writing.",
+  bridge: "Let's open the shared engine first: the Deep Web Explorer." },
+
+/* 07 */ { steps: [
+  "Title + main LRM. While reasoning, the main LRM notices a knowledge gap and writes a search query.",
+  "Search engine (T_s): the explorer calls a search API (Bing in the paper) and gets the top-10 results — titles, URLs and snippets, not full pages. A shallow system would stop here.",
+  "It opens a promising result. Full page content is fetched with a crawler (Crawl4AI); long pages are summarised by an assistant LLM according to a generated “click intent”.",
+  "On that page it discovers a link — e.g. to a dataset or appendix — that contains what is actually needed.",
+  "Navigation tool (T_n): it clicks the link (or button) and goes one level deeper. The explorer has its own reasoning chain R_e and decides for itself whether to search again or navigate deeper. Analogy from my notes: search finds pages; navigation explores pages.",
+  "When it has enough, it writes a concise “Final Information” section, returned into the main LRM's reasoning — the main LRM gets processed information, not raw search results. KEY: not restricted to the initial search results."],
+  point: "Hierarchical design: the main LRM delegates information gathering to an explorer that can recursively search and navigate.",
+  bridge: "A concrete example shows how this exploration evolves." },
+
+/* 08 */ { steps: [
+  "Example from my notes. Research question: “Find recent research on federated learning fairness.”",
+  "During exploration the system discovers a paper introducing a new fairness metric — something the original query never mentioned.",
+  "That discovery creates a new question: what is the mathematical definition of the metric?",
+  "Another: which datasets were used in its experiments?",
+  "And: which other papers evaluate the same metric?",
+  "Exploration is not fixed by the original query — it evolves with discovered information. Formally (Eq. 3) the explorer's next reasoning step depends on D_t — the web content available at step t, which changes with every search and click: search results → paper content → dataset documentation."],
+  point: "Follow-up searches come from what was found — that is what makes the exploration “deep”.",
+  bridge: "Exploring is half the job. For reports WebThinker also has to write — and how it writes is contribution two." },
+
+/* 09 */ { steps: [
+  "Title. This is the central concept of the paper — take your time here.",
+  "Traditional approach: search, collect all the documents, then generate the complete report in one go.",
+  "The weakness: writing only begins after research ends. If a gap is noticed while writing, it's too late to search for it.",
+  "WebThinker starts with Think — e.g. for a report on fairness in federated learning, it identifies sections: introduction, fairness algorithms, evaluation metrics, challenges.",
+  "Search — it looks up fairness algorithms via the Deep Web Explorer.",
+  "Draft — it writes the introduction with what it has so far, while research is still ongoing (first report section fills).",
+  "The loop continues: think again (“the report needs a deeper discussion of Equalized Odds”), search again, draft the metrics section, edit. Writing starts before research is complete — Autonomous Think-Search-and-Draft. VIVA: traditional RAG retrieves before generating; WebThinker interleaves reasoning, searching and writing, and can discover new information needs while drafting."],
+  point: "Interleave reasoning, information gathering and report writing in real time.",
+  bridge: "Why does interleaving matter? Let's watch one information gap get resolved." },
+
+/* 10 */ { steps: [
+  "Example from my notes: a report on federated learning in healthcare. The introduction is already written; the model is now on the methodology section (blinking cursor).",
+  "While preparing methodology it realises it lacks information on secure aggregation — a gap discovered during writing.",
+  "Instead of waiting until all research is done, it searches for secure aggregation right away.",
+  "The Deep Web Explorer opens relevant papers and follows links.",
+  "The explored pages are added to the document memory — the research material for writing.",
+  "Draft: the assistant LLM writes the methodology section using relevant documents from memory (section fills).",
+  "Check: the main LRM inspects the report — Check returns the outline (section titles) — to see whether the structure is still coherent.",
+  "Edit if necessary: the assistant LLM revises the text, e.g. to keep it consistent (line changes). The report adapted to newly discovered information mid-writing."],
+  point: "Gaps discovered while writing are filled immediately instead of after the fact.",
+  bridge: "We just used three tools — Draft, Check and Edit. Let's look at them properly." },
+
+/* 11 */ { steps: [
+  "Title. Three report-writing tools the main LRM can call in Report Generation Mode, each triggered by special tokens.",
+  "Draft (section writing): the LRM gives a section name and content guidelines; the assistant LLM writes that section from the gathered information. The written text is NOT inserted back into the LRM's reasoning, to keep the reasoning coherent.",
+  "Check: returns the current report's outline — all section and subsection titles — into the reasoning context. VIVA: why only the outline? It gives the main LRM enough structure without injecting the full report, which would disrupt reasoning and consume context.",
+  "Edit: the LRM gives an editing instruction; the assistant LLM modifies the existing report (e.g. remove repetition, reorder sections).",
+  "Together they keep the report comprehensive, coherent, and adaptable to newly discovered information during reasoning (the three qualities named in the paper)."],
+  point: "The main LRM decides when to write; specialised tools perform the writing.",
+  bridge: "Now we can assemble everything into the full architecture." },
+
+/* 12 */ { steps: [
+  "Title. This recreates the paper's Figure 3 step by step.",
+  "Main LRM (QwQ-32B in the main experiments) — the orchestrator: overall reasoning and planning, when to search, when to draft / check / edit, and when the task is complete (it emits the end-of-sequence token).",
+  "When it needs information, it issues a search query…",
+  "…handled by the Deep Web Explorer: search engine + link & button clicking, with its own reasoning chain R_e.",
+  "The explorer returns concise final information into the main reasoning (Eq. 2: later reasoning is conditioned on earlier explorer outputs).",
+  "Report tools are executed by a separate assistant LLM (Qwen2.5-Instruct, same size as the backbone), which handles detailed text manipulation.",
+  "Explored document memory M: every page the explorer visits is accumulated here — the research material gathered during the task.",
+  "Connections: the LRM sends an instruction e; the assistant receives e, the current report r and the top-k relevant documents from M (Eq. 4) and writes new content. Check sends the outline back. VIVA: why r? To stay consistent and avoid repetition. Why D_top-k? To ground writing in gathered evidence without flooding the context with every page.",
+  "Summary — don't confuse the roles: main LRM = orchestrator (what & when); assistant LLM = writer (how). VIVA: why an assistant LLM? It separates high-level planning and tool orchestration from detailed drafting, checking and editing."],
+  point: "High-level orchestration is separated from detailed writing; document memory connects web exploration to report writing.",
+  bridge: "Let's zoom out to how information flows — and how the paper formalises it." },
+
+/* 13 */ { steps: [
+  "Title.",
+  "A research question enters the main LRM.",
+  "The LRM calls the Deep Web Explorer, which retrieves information.",
+  "The retrieved information goes back into the main LRM — which may search again whenever needed (dashed loop).",
+  "Finally the LRM uses report tools to produce the final report (in problem-solving mode: a final answer).",
+  "Plain-language Eq. (1): the next reasoning step depends on the previous reasoning, the instruction and query, and the outputs of all tool calls so far.",
+  "Formal: P(R_t | R_<t, I, q, {O}_<t). R_t = current reasoning token; R_<t = all previous reasoning tokens; I = instruction; q = query; {O}_<t = outputs of tool calls made before t. The final output y is then generated from R, I and q. VIVA: why include tool outputs? Because WebThinker incorporates external information into its reasoning — its next step can depend on what tools returned.",
+  "Takeaway: tool outputs steer subsequent reasoning."],
+  point: "Reasoning is conditioned on both previous thoughts and returned information.",
+  bridge: "We have the machinery. But does having tools make a model good at using them?" },
+
+/* 14 */ { steps: [
+  "Title + subtitle. Act III: how the model learns.",
+  "Unnecessary searches — searching for things it does not need.",
+  "Repeated retrieval — fetching the same information again and again.",
+  "Irrelevant clicks — opening pages that do not help.",
+  "Excessively long reasoning — trajectories far longer than necessary.",
+  "Illustrative example (from my notes, not from the paper's data): Model A makes 12 searches, opens irrelevant papers, repeats searches — eventually correct. Model B makes 5 targeted searches — same correct answer. Both correct, but B is the better researcher.",
+  "Objective: improve research tool utilisation — learn when to search, which pages to explore, when to stop, how to avoid unnecessary calls, while still producing correct answers and good reports. The authors use on-policy RL with iterative online DPO."],
+  point: "The goal is correct AND efficient research behaviour, not just correct answers.",
+  bridge: "How do you teach a preference like “B is better than A”? With preference learning." },
+
+/* 15 */ { steps: [
+  "Title. DPO = Direct Preference Optimization: instead of training a separate reward model to score outputs, it optimises the model directly from preferred vs dispreferred examples.",
+  "For the same query q, the model samples several trajectories. A trajectory = the complete sequence of reasoning and actions, including the explorer's internal searches and clicks. (Training data: ~3k questions QwQ-32B couldn't solve directly; three responses each from WebThinker-32B-Base; plus 1.5k Glaive questions per iteration for reports.)",
+  "Rule ① overall correctness / report quality: a correct answer beats an incorrect one; a higher-quality report beats a lower-quality one. This rule takes precedence over all others — trajectory 1 becomes dispreferred.",
+  "Rule ② tool efficiency: only if both are correct, the trajectory with fewer total tool calls is preferred — 4 calls beats 7.",
+  "Rule ③ thinking conciseness: if both are correct with the same number of tool calls, the shorter one is preferred — only when the length ratio exceeds a threshold γ > 1. VIVA: why correctness first? An efficient but incorrect trajectory is useless; efficiency matters only after correctness.",
+  "The pairs form the preference dataset D = {(I, q, R_w, R_l)}. DPO raises the probability of preferred trajectories and lowers dispreferred ones → an updated model. VIVA: why DPO rather than training on correct answers? It teaches the quality of the research process — fewer calls, more concise reasoning — not just correctness."],
+  point: "Preference order: correct → efficient → concise.",
+  bridge: "And this is not done once — it is a loop." },
+
+/* 16 */ { steps: [
+  "Title.",
+  "Step 1: train the policy π_θ on the current preference set D with the DPO loss (Eq. 6).",
+  "Step 2: use the updated π_θ to sample new trajectories (exploration).",
+  "Step 3: apply rules ①–③ to the new trajectories → an updated preference set D′.",
+  "Step 4: set D ← D′ and the reference model π_ref ← π_θ.",
+  "Repeat — the paper uses 2 iterations of online DPO. From my notes: once the model improves, it generates more sophisticated trajectories, and then learns from its own improved behaviour — a feedback loop.",
+  "Online: new preferences are generated from the updated policy as training progresses, not from a fixed pre-collected dataset. On-policy: the trajectories come from the current policy. Advantage over offline DPO — Table 3: online 45.4 vs offline 43.2 average.",
+  "Optional equation. π_θ = model being trained; π_ref = reference model, an anchor that stops the policy drifting too far; each ratio compares how likely a trajectory is under π_θ vs π_ref; σ = sigmoid (maps to 0–1); β controls how far the policy may deviate. Minimising the loss raises R_w and lowers R_l relative to the reference."],
+  point: "Train → sample → compare → retrain: the model keeps learning from its latest behaviour.",
+  bridge: "Does any of this actually work? Act IV — the evidence." },
+
+/* 17 */ { steps: [
+  "Title. Two evaluation categories.",
+  "GPQA — PhD-level “Google-proof” science QA (physics, chemistry, biology); diamond set, 198 questions.",
+  "GAIA — general AI assistant tasks needing multi-step reasoning, retrieval, browsing and combining sources; 103 text-only validation questions.",
+  "WebWalkerQA — specifically tests deep web navigation and information extraction; answers sit deeper inside websites; 680 test questions.",
+  "Humanity's Last Exam — extremely hard multidisciplinary questions; 500 sampled text-only questions. Metric for all four: Pass@1 = correctness of the first generated solution, judged by Qwen2.5-72B-Instruct.",
+  "Scientific report generation — Glaive (glaiveai/reasoning-v1-20m) open-ended questions, 30 test questions. Judged on completeness, thoroughness, factuality and coherence by DeepSeek-R1-671B and GPT-4o; scores averaged; listwise comparison with randomised order to reduce bias.",
+  "Baselines in three categories. VIVA: why three? Direct reasoning measures the value of external knowledge; RAG measures retrieval workflows; autonomous search compares against systems that already integrate search into reasoning. Backbone: QwQ-32B."],
+  point: "Two kinds of task: answering hard questions, and writing research reports.",
+  bridge: "Here are the main results." },
+
+/* 18 */ { steps: [
+  "Two empty panels mirroring Figure 1. Left: problem solving, Pass@1. Right: report quality, 0–10. Cyan = WebThinker-32B-RL.",
+  "GPQA: QwQ-32B 64.1, RAG-QwQ 64.6, Search-o1 67.2, WebThinker 70.7. Science QA relies mostly on reasoning, so gains are moderate.",
+  "GAIA: 22.3 → 32.0 → 39.8 → 48.5. External information matters a lot here.",
+  "WebWalkerQA: direct reasoning only 4.3 — nearly impossible without the web. WebThinker 46.5 — the largest gap, consistent with deep navigation.",
+  "HLE: 9.6, 7.2, 10.8, 15.8. Note that RAG actually lowers the score here (7.2 < 9.6): retrieval alone doesn't help on very hard tasks.",
+  "Headlines: on HLE WebThinker-32B-RL (15.8) even surpasses o3-mini (High) at 14.0. Paper findings: direct reasoning falters on knowledge tasks; RAG helps inconsistently; autonomous search (Search-o1) helps; training-free WebThinker-Base already beats Search-o1 on all benchmarks; RL improves further (GAIA 44.7 → 48.5, HLE 13.0 → 15.8). HONEST CAVEAT: proprietary OpenAI Deep Research reports higher (GAIA 67.4, HLE 26.6).",
+  "Report generation: completeness 8.3 and thoroughness 8.4 — the highest in the comparison.",
+  "Factuality 7.7 — tied with Gemini 2.0 Deep Research; coherence 7.9 vs 7.7.",
+  "Average 8.1 vs Gemini 7.9 — a small margin (RAG-DeepSeek-R1 6.8, Grok3 6.5, RAG-Qwen2.5-72B 5.9). The authors attribute this to Think-Search-and-Draft. Caveats: LLM judges and 30 test questions. Also: the t-SNE analysis (Fig. 4) suggests WebThinker's reports cover broader information."],
+  point: "Best among 32B systems on all four benchmarks, and the best average report score — not every metric by a large margin.",
+  bridge: "Which parts of WebThinker cause these gains? The ablation study." },
+
+/* 19 */ { steps: [
+  "Full model: 45.4 average problem-solving (GPQA, GAIA, WebWalkerQA, HLE) and 8.1 report average. Bars show how much each removal costs.",
+  "Training: without training (Base) 42.1, offline DPO 43.2, iterative online DPO 45.4 — RL clearly improves problem solving. Reports barely change (8.1 → 8.0): the base framework is already effective at writing.",
+  "Remove the Deep Web Explorer: 38.3 (−7.1) — the largest problem-solving drop — and reports drop to 7.7. External exploration is critical.",
+  "Remove only link clicking: 42.6 (−2.8). Navigation matters, not just search.",
+  "Remove autonomous report drafting: 6.6 (−1.5) — the largest report-quality drop. The iterative search-and-write relationship is key.",
+  "Remove check & edit: 7.7 overall, with coherence falling 7.9 → 6.9 — refinement keeps reports logical and non-repetitive.",
+  "VIVA: which component matters most? It depends on the task — Deep Web Explorer for problem solving; autonomous drafting for reports. Footnote: the paper's text quotes 44.9 for the RL average while Table 3 lists 45.4; I use the table."],
+  point: "Every component contributes; which matters most depends on the task.",
+  bridge: "Finally — the limits, and what we take away." },
+
+/* 20 */ { steps: [
+  "Title.",
+  "Limitation 1: it cannot process multimodal information such as images and videos (GAIA was even restricted to its text-only subset). Authors' direction: multimodal deep research systems.",
+  "Limitation 2: only a limited set of tools — search, link/button clicking, draft, check, edit. Real research may need running code, experiments, spreadsheets. Direction: tool scalability and generalization.",
+  "Limitation 3: no general GUI-based web exploration — it clicks links and buttons via a crawler but cannot operate arbitrary interfaces like a human. Direction: extend to GUI-based web exploration for more interactive real-world tasks.",
+  "From the broader-impact discussion: no guarantee of factual accuracy — it can retrieve unreliable sources, misinterpret them or make unsupported claims. Risks listed: misinformation, privacy, bias amplification, verifiability. Human verification remains important.",
+  "Final message — read it slowly. Recap the three contributions (chips). Then: “Thank you — I'm happy to take questions.”"],
+  point: "Strong evidence, clear limits: multimodality, tool coverage, GUI interaction.",
+  bridge: "Open the floor for questions. (Press 1–20 + Enter to jump back to any slide.)" }
+];
+</script>
+
+<script>
+/* =====================================================================
+   PRESENTATION CONTROLLER
+   Single source of truth: { slide, step }.
+   - next(): reveal one more state; only when a slide is complete does it
+     move to the next slide (entering at state 0).
+   - prev(): hide exactly one state; at state 0 it moves to the previous
+     slide, restored instantly (no replay) at its final state.
+   - Reveal definitions live in the markup (data-step / data-out);
+     animation styling lives in CSS. This script only toggles classes.
+   - window.deck exposes a small API for automated tests.
+   ===================================================================== */
+(function () {
+  'use strict';
+  const SLIDE_W = 1920, SLIDE_H = 1080;
+  const stage = document.getElementById('deckStage');
+  const viewport = document.getElementById('viewport');
+  const slides = Array.from(stage.querySelectorAll(':scope > .slide'));
+  const N = slides.length;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------- reveal map: number of reveal states per slide ---------- */
+  const maxStep = slides.map((s) => {
+    let m = 0;
+    s.querySelectorAll('[data-step],[data-out]').forEach((e) => {
+      m = Math.max(m, +(e.dataset.step || 0), +(e.dataset.out || 0));
+    });
+    return m;
+  });
+  const totalStates = maxStep.reduce((a, m) => a + m + 1, 0);
+
+  /* ---------- one-time preparation ---------- */
+  function pad(n) { return String(n).padStart(2, '0'); }
+  slides.forEach((s, i) => {
+    const pin = document.createElement('div');
+    pin.className = 'pin';
+    pin.innerHTML = '<b>' + pad(i + 1) + ' / ' + pad(N) + '</b>' + (s.dataset.act || '');
+    s.appendChild(pin);
+    if (i > 0) {
+      const br = document.createElement('div');
+      br.className = 'brand'; br.textContent = 'WebThinker · NeurIPS 2025';
+      s.appendChild(br);
+    }
+  });
+
+  // Path lengths for line drawing + arrowheads that appear after the line.
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  stage.querySelectorAll('path.draw, path[data-arrow]').forEach((p) => {
+    const L = p.getTotalLength();
+    p.style.setProperty('--len', L.toFixed(1));
+    if (!p.hasAttribute('data-arrow')) return;
+    const a = p.getPointAtLength(L), b = p.getPointAtLength(Math.max(0, L - 8));
+    const ang = Math.atan2(a.y - b.y, a.x - b.x), s = 13, w = 6.5;
+    const c = Math.cos(ang), sn = Math.sin(ang);
+    const pts = [[a.x, a.y], [a.x - s * c + w * sn, a.y - s * sn - w * c], [a.x - s * c - w * sn, a.y - s * sn + w * c]];
+    const h = document.createElementNS(SVGNS, 'polygon');
+    h.setAttribute('points', pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '));
+    const colour = (p.getAttribute('class') || '').split(/\s+/).filter((k) => /^(cyan|teal|amber|violet|rose)$/.test(k));
+    h.setAttribute('class', ['head'].concat(colour).join(' '));
+    if (p.dataset.step) h.dataset.step = p.dataset.step;
+    const d = p.style.getPropertyValue('--d'); if (d) h.style.setProperty('--d', d);
+    if (!p.dataset.step && !p.closest('[data-step]')) h.classList.add('static');
+    p.after(h);
+  });
+
+  /* ---------- number counters (state-driven, deterministic) ---------- */
+  function fmt(el, v) { const dec = el.dataset.count.includes('.') ? el.dataset.count.split('.')[1].length : 0; return v.toFixed(dec) + (el.dataset.suffix || ''); }
+  function runCounters(s, instant) {
+    s.querySelectorAll('[data-count]').forEach((el) => {
+      const show = !el.closest('[data-step]:not(.on)');
+      const target = parseFloat(el.dataset.count);
+      if (show && !el._shown) {
+        el._shown = true;
+        cancelAnimationFrame(el._raf);
+        if (instant || reduced) { el.textContent = fmt(el, target); return; }
+        const t0 = performance.now() + 150, dur = 900;
+        const tick = (t) => {
+          const k = Math.min(1, Math.max(0, (t - t0) / dur));
+          el.textContent = fmt(el, target * (1 - Math.pow(1 - k, 3)));
+          if (k < 1) el._raf = requestAnimationFrame(tick);
+        };
+        el._raf = requestAnimationFrame(tick);
+      } else if (!show && el._shown) {
+        el._shown = false; cancelAnimationFrame(el._raf); el.textContent = fmt(el, 0);
+      }
+    });
+  }
+
+  /* ---------- apply a reveal state to one slide ---------- */
+  function applyState(i, k, instant) {
+    const s = slides[i];
+    if (instant) s.classList.add('instant');
+    s.querySelectorAll('[data-step]').forEach((e) => e.classList.toggle('on', k >= +e.dataset.step));
+    s.querySelectorAll('[data-out]').forEach((e) => e.classList.toggle('out', k >= +e.dataset.out));
+    for (let r = 1; r <= maxStep[i]; r++) s.classList.toggle('r' + r, k >= r);
+    s.dataset.state = k;
+    runCounters(s, instant);
+    if (instant) {
+      void s.offsetWidth; // commit styles without transitions
+      requestAnimationFrame(() => requestAnimationFrame(() => s.classList.remove('instant')));
+    }
+  }
+
+  /* ---------- navigation ---------- */
+  let cur = 0, step = 0;
+  function show(i, k) {
+    i = Math.max(0, Math.min(N - 1, i));
+    k = Math.max(0, Math.min(maxStep[i], k));
+    if (i !== cur) {
+      applyState(i, k, true);               // restore target state instantly…
+      slides[cur].classList.remove('active', 'visible');
+      slides[i].classList.add('active', 'visible'); // …then cross-fade the slide
+    } else {
+      applyState(i, k, false);              // same slide: animate one state change
+    }
+    cur = i; step = k;
+    updateUI();
+  }
+  function next() { if (step < maxStep[cur]) show(cur, step + 1); else if (cur < N - 1) show(cur + 1, 0); }
+  function prev() { if (step > 0) show(cur, step - 1); else if (cur > 0) show(cur - 1, maxStep[cur - 1]); }
+  function reset() { slides.forEach((_, i) => applyState(i, 0, true)); show(0, 0); toast('Presentation reset'); }
+
+  /* ---------- stage scaling (fixed 16:9, letterboxed) ---------- */
+  function scale() {
+    const notesW = document.body.classList.contains('notes-open') ? $('notesPanel').offsetWidth : 0;
+    const W = window.innerWidth - notesW, H = window.innerHeight;
+    const f = Math.min(W / SLIDE_W, H / SLIDE_H);
+    stage.style.transform = 'translate(' + ((W - SLIDE_W * f) / 2) + 'px,' + ((H - SLIDE_H * f) / 2) + 'px) scale(' + f + ')';
+    viewport.style.right = notesW + 'px';
+  }
+  window.addEventListener('resize', scale);
+
+  /* ---------- UI: counter, reveal dots, progress, notes ---------- */
+  function updateUI() {
+    $('slideNum').textContent = pad(cur + 1);
+    $('slideTot').textContent = pad(N);
+    const dots = $('stepDots'); dots.innerHTML = '';
+    for (let r = 1; r <= maxStep[cur]; r++) { const d = document.createElement('i'); if (r <= step) d.className = 'on'; dots.appendChild(d); }
+    let done = 0; for (let i = 0; i < cur; i++) done += maxStep[i] + 1; done += step;
+    $('progFill').style.width = (100 * done / (totalStates - 1)) + '%';
+    try { history.replaceState(null, '', '#' + (cur + 1) + '.' + step); } catch (e) { /* file:// in some browsers */ }
+    renderNotes($('notesPanel'));
+    if (pw && !pw.closed) renderPresenter();
+  }
+
+  function notesHTML(i, k) {
+    const n = NOTES[i] || { steps: [], point: '', bridge: '' };
+    let h = '<div class="meta">Slide ' + pad(i + 1) + ' / ' + pad(N) + ' · reveal ' + k + ' / ' + maxStep[i] + '</div>';
+    h += '<h3>' + (slides[i].dataset.title || '') + '</h3><ol>';
+    n.steps.forEach((t, j) => {
+      const cls = j < k ? 'past' : (j === k ? 'now' : '');
+      h += '<li class="' + cls + '" data-j="' + j + '"><span class="k">' + (j === 0 ? 'On entry' : 'Next → ' + j) + '</span>' + t + '</li>';
+    });
+    h += '</ol>';
+    if (n.point) h += '<div class="box"><span class="k">Main technical point</span>' + n.point + '</div>';
+    if (n.bridge) h += '<div class="box"><span class="k">Transition to next slide</span>' + n.bridge + '</div>';
+    return h;
+  }
+  function renderNotes(panel) {
+    if (!document.body.classList.contains('notes-open')) return;
+    panel.innerHTML = notesHTML(cur, step);
+    const now = panel.querySelector('li.now'); if (now) now.scrollIntoView({ block: 'center' });
+  }
+  function toggleNotes() {
+    const open = document.body.classList.toggle('notes-open');
+    $('notesPanel').setAttribute('aria-hidden', String(!open));
+    renderNotes($('notesPanel')); scale();
+  }
+
+  /* ---------- presenter window (second screen) ---------- */
+  let pw = null, t0 = null;
+  function openPresenter() {
+    if (pw && !pw.closed) { pw.focus(); return; }
+    pw = window.open('', 'webthinker-presenter', 'width=1100,height=780');
+    if (!pw) { toast('Pop-up blocked — allow pop-ups, or press N for in-page notes'); return; }
+    const css = document.querySelector('style').textContent.match(/#notesPanel[\s\S]*?(?=\.help\{)/);
+    pw.document.open();
+    pw.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Presenter · WebThinker</title>' +
+      '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">' +
+      '<style>:root{--ink:#F4EFE4;--ink-2:rgba(244,239,228,.7);--ink-3:rgba(244,239,228,.44);--cyan:#62D2FF;--teal:#45C9B0;--amber:#F2C46D;--f-serif:"Cormorant Garamond",Georgia,serif;--f-sans:"DM Sans",Segoe UI,sans-serif;--f-mono:"IBM Plex Mono",Consolas,monospace}' +
+      'body{margin:0;background:#070B18;color:var(--ink);font:400 17px/1.55 var(--f-sans)}' +
+      '.bar{position:sticky;top:0;display:flex;gap:12px;align-items:center;padding:14px 24px;background:#0B1124;border-bottom:1px solid rgba(244,239,228,.12);font:500 14px var(--f-mono);z-index:2}' +
+      '.bar button{background:#16204A;color:var(--ink);border:1px solid rgba(244,239,228,.2);border-radius:999px;padding:8px 16px;font:500 14px var(--f-mono);cursor:pointer}' +
+      '.bar .sp{flex:1}.bar .clock{font-size:20px;color:var(--amber)}.bar .nx{color:var(--ink-3)}' +
+      (css ? css[0].replace(/#notesPanel/g, '#pn').replace(/body\.notes-open #pn\{transform:none\}/, '') : '') +
+      '#pn{position:static!important;transform:none!important;width:auto!important;border:0!important;font-size:19px}</style></head>' +
+      '<body><div class="bar"><button id="pPrev">‹ Prev</button><button id="pNext">Next ›</button><span id="pPos"></span><span class="sp"></span><span class="nx" id="pUp"></span><span class="clock" id="pClock">00:00</span><button id="pReset">Timer reset</button></div><div id="pn"></div></body></html>');
+    pw.document.close();
+    pw.document.addEventListener('keydown', onKey);
+    pw.document.getElementById('pNext').onclick = next;
+    pw.document.getElementById('pPrev').onclick = prev;
+    pw.document.getElementById('pReset').onclick = () => { t0 = Date.now(); };
+    t0 = t0 || Date.now();
+    clearInterval(openPresenter._iv);
+    openPresenter._iv = setInterval(() => {
+      if (!pw || pw.closed) return clearInterval(openPresenter._iv);
+      const s = Math.floor((Date.now() - t0) / 1000);
+      pw.document.getElementById('pClock').textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+    }, 1000);
+    renderPresenter();
+  }
+  function renderPresenter() {
+    const d = pw.document;
+    d.getElementById('pn').innerHTML = notesHTML(cur, step);
+    d.getElementById('pPos').textContent = 'Slide ' + (cur + 1) + ' / ' + N + ' · reveal ' + step + ' / ' + maxStep[cur];
+    d.getElementById('pUp').textContent = cur < N - 1 ? 'Up next: ' + slides[cur + 1].dataset.title : 'Last slide';
+    const now = d.querySelector('li.now'); if (now) now.scrollIntoView({ block: 'center' });
+  }
+
+  /* ---------- fullscreen, help, toast ---------- */
+  function toggleFS() {
+    if (!document.fullscreenElement) { (document.documentElement.requestFullscreen || function () {}).call(document.documentElement); }
+    else { document.exitFullscreen(); }
+  }
+  function toggleHelp(force) { $('help').classList.toggle('show', force); }
+  let toastT;
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); }
+
+  /* ---------- keyboard ---------- */
+  let jumpBuf = '', jumpT;
+  function onKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Spacebar') { e.preventDefault(); next(); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); prev(); }
+    else if (k === 'Home') { e.preventDefault(); show(0, 0); }
+    else if (k === 'End') { e.preventDefault(); show(N - 1, 0); }
+    else if (k === 'n' || k === 'N') toggleNotes();
+    else if (k === 'p' || k === 'P') openPresenter();
+    else if (k === 'f' || k === 'F') toggleFS();
+    else if (k === 'r' || k === 'R') reset();
+    else if (k === '?' || k === 'h' || k === 'H') toggleHelp();
+    else if (k === 'Escape') toggleHelp(false);
+    else if (/^[0-9]$/.test(k)) { jumpBuf += k; clearTimeout(jumpT); jumpT = setTimeout(() => { jumpBuf = ''; }, 2000); toast('Go to slide ' + jumpBuf + ' — press Enter'); }
+    else if (k === 'Enter' && jumpBuf) { e.preventDefault(); const t = parseInt(jumpBuf, 10); jumpBuf = ''; if (t >= 1 && t <= N) show(t - 1, 0); }
+  }
+  document.addEventListener('keydown', onKey);
+
+  /* ---------- pointer: click-to-advance, swipe, buttons ---------- */
+  viewport.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.target.closest('a,button,input,textarea')) return;
+    if (String(window.getSelection())) return;
+    if (e.shiftKey) prev(); else next();
+  });
+  let tx = null, ty = null;
+  viewport.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  viewport.addEventListener('touchend', (e) => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); dx < 0 ? next() : prev(); }
+  });
+  const btn = (id, fn) => { const b = $(id); b.addEventListener('mousedown', (e) => e.preventDefault()); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); b.blur(); }); };
+  btn('btnPrev', prev); btn('btnNext', next); btn('btnNotes', toggleNotes); btn('btnPresenter', openPresenter); btn('btnFS', toggleFS); btn('btnHelp', () => toggleHelp());
+  $('help').addEventListener('click', () => toggleHelp(false));
+
+  // auto-hide controls while presenting
+  let idleT;
+  function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 2600); }
+  document.addEventListener('mousemove', wake); wake();
+
+  // print / PDF: show every slide in its final state
+  window.addEventListener('beforeprint', () => slides.forEach((_, i) => applyState(i, maxStep[i], true)));
+  window.addEventListener('afterprint', () => { slides.forEach((_, i) => { if (i !== cur) applyState(i, 0, true); }); applyState(cur, step, true); });
+
+  /* ---------- init ---------- */
+  NOTES.forEach((n, i) => {
+    if (i < N && n.steps.length !== maxStep[i] + 1) console.warn('Notes mismatch on slide ' + (i + 1) + ': ' + n.steps.length + ' notes for ' + (maxStep[i] + 1) + ' states');
+  });
+  slides.forEach((s, i) => { s.classList.remove('active', 'visible'); applyState(i, 0, true); });
+  const m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  cur = 0;
+  slides[0].classList.add('active', 'visible');
+  if (m) { const i = Math.min(N, Math.max(1, +m[1])) - 1; show(i, +(m[2] || 0)); applyState(cur, step, true); } else show(0, 0);
+  scale();
+
+  // Test / automation API
+  window.deck = {
+    next, prev, reset, goTo: show,
+    state: () => ({ slide: cur, step: step, maxStep: maxStep[cur] }),
+    maxSteps: () => maxStep.slice(),
+    count: N,
+    notesOK: () => NOTES.length === N && NOTES.every((n, i) => n.steps.length === maxStep[i] + 1)
+  };
+})();
+</script>
+</body>
+</html>
